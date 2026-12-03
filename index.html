@@ -653,15 +653,18 @@ $('locate').addEventListener('click',()=>{
  setStatus('Finding your location…');
  navigator.geolocation.getCurrentPosition(position=>{const lat=position.coords.latitude,lon=position.coords.longitude;map.setView([lat,lon],8);loadWeather(lat,lon,'My location')},()=>setStatus('Location permission was denied or your position is unavailable.'),{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
 });
-$('refreshGrid').addEventListener('click',()=>loadGrid(true));
+$('refreshGrid').addEventListener('click',()=>{loadGrid(true);loadWindField(true)});
 map.on('click',event=>loadWeather(event.latlng.lat,event.latlng.lng,event.latlng.lat.toFixed(3)+', '+event.latlng.lng.toFixed(3)));
 map.on('moveend zoomend resize',()=>{if(canvas){renderField();if(selectedLayer==='wind')startAnimation()}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAnimation();else if(selectedLayer==='wind'&&grid.length)startAnimation()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAnimation();else if(selectedLayer==='wind'&&windFieldReady)startAnimation()});
 window.addEventListener('resize',()=>{if(canvas){renderField();if(selectedLayer==='wind')startAnimation()}});
 async function boot(){
  if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(error=>console.info('Service worker:',error));
- setStatus('Loading Pakistan boundaries and weather model…');
- await loadBoundaries();await loadGrid(false);loadWeather(33.6844,73.0479,'Islamabad, Pakistan');
+ $('windControls').hidden=selectedLayer!=='wind';
+ setStatus('Loading Pakistan boundaries and GFS atmosphere model…');
+ await loadBoundaries();
+ await Promise.allSettled([loadGrid(false),loadWindField(false)]);
+ loadWeather(33.6844,73.0479,'Islamabad, Pakistan');
 }
 boot();
 </script>
