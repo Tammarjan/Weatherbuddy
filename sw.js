@@ -1,5 +1,5 @@
 const CACHE='weatherbuddy-shell-v2';
-const SHELL=['./','./index.html','./manifest.webmanifest'];
+const SHELL=['./','./index.html','./manifest.webmanifest','./icon.svg'];
 
 self.addEventListener('install',event=>{
   event.waitUntil(
