@@ -102,7 +102,7 @@ async function loadBoundaries(){
     const data=await loadBoundary(2);
     adm2Layer=L.geoJSON(data,{style:{color:'#8daec1',weight:.65,opacity:.55,fillOpacity:0},onEachFeature:(f,l)=>{
       l.bindTooltip(featureName(f),{sticky:true});
-      l.on('click',()=>{const center=l.getBounds().getCenter(),name=featureName(f);map.fitBounds(l.getBounds(),{maxZoom:9,padding:[25,25]});loadWeather(center.lat,center.lng,name+', Pakistan')});
+      l.on('click',e=>{L.DomEvent.stopPropagation(e);const center=l.getBounds().getCenter(),name=featureName(f);map.fitBounds(l.getBounds(),{maxZoom:9,padding:[25,25]});loadWeather(center.lat,center.lng,name+', Pakistan')});
     }});
     if($('districtToggle').checked)adm2Layer.addTo(map);
     setStatus('Province and district boundaries are ready. Districts can be tapped for local weather.');
