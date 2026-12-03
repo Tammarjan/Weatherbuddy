@@ -52,7 +52,7 @@ h1{font-size:clamp(22px,3vw,30px);letter-spacing:-.8px;margin:0;font-weight:800}
 .map-caption{font-size:11px;color:var(--muted);margin-top:3px}
 .live-pill{display:inline-flex;align-items:center;gap:7px;border:1px solid #22684f;background:#103b34;color:#9df1c9;padding:6px 10px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
 .live-dot{width:7px;height:7px;border-radius:50%;background:#56e4a0;box-shadow:0 0 0 4px #56e4a022}
-.map-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px 12px}
+.map-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:0 16px 12px}
 .layer-scroll{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;min-width:0}
 .layer-scroll::-webkit-scrollbar{display:none}
 .layer-btn{border:1px solid #2a4a60;background:#10283a;color:#c6d8e5;border-radius:11px;padding:9px 12px;min-height:42px;font-size:12px;font-weight:650;white-space:nowrap}
@@ -69,7 +69,7 @@ h1{font-size:clamp(22px,3vw,30px);letter-spacing:-.8px;margin:0;font-weight:800}
 .legend-note{font-size:10px;color:#9db5c7;margin-top:4px}
 .leaflet-container{font:12px system-ui,-apple-system,"Segoe UI",sans-serif}
 .leaflet-tile-pane{filter:brightness(.34) saturate(.45) hue-rotate(155deg) contrast(1.12)}
-.wind-controls{padding:0 16px 11px;border-bottom:1px solid #1e3b50}
+.wind-controls{flex:1 0 100%;padding:0 16px 11px;border-bottom:1px solid #1e3b50}
 .wind-control-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
 .wind-control-label{font-size:11px;color:#9db5c7;font-weight:750;text-transform:uppercase;letter-spacing:.08em}
 .wind-levels{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
@@ -299,7 +299,7 @@ function makeGridLocations(){
 async function loadGrid(force){
  const cacheKey='weatherbuddy-grid-v3';
  if(!force){try{const cached=JSON.parse(localStorage.getItem(cacheKey)||'null');if(cached&&Date.now()-cached.savedAt<10*60*1000&&Array.isArray(cached.points)&&cached.points.length>20){grid=cached.points;$('updated').textContent='Grid cached · '+new Date(cached.savedAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});$('legendNote').textContent='72 model sample points';renderField();if(selectedLayer==='wind')startAnimation();return}}catch(error){}}
- $('updated').textContent='Updating Pakistan weather grid…';setStatus('Downloading model conditions for 72 points across Pakistan…');
+ if(selectedLayer!=='wind'){$('updated').textContent='Updating Pakistan weather grid…';setStatus('Updating local weather fields…')}
  const locations=makeGridLocations(),latitudes=locations.map(p=>p.lat.toFixed(3)).join(','),longitudes=locations.map(p=>p.lon.toFixed(3)).join(',');
  const url='https://api.open-meteo.com/v1/forecast?latitude='+latitudes+'&longitude='+longitudes+'&current=temperature_2m,relative_humidity_2m,precipitation,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m&timezone=Asia%2FKarachi';
  try{
@@ -309,11 +309,8 @@ async function loadGrid(force){
   grid=locations.map((point,index)=>Object.assign({},point,items[index]&&items[index].current?items[index].current:{})).filter(p=>Number.isFinite(p.temperature_2m));
   if(grid.length<20)throw Error('Only '+grid.length+' usable weather points were returned');
   try{localStorage.setItem(cacheKey,JSON.stringify({savedAt:Date.now(),points:grid}))}catch(error){}
-  $('updated').textContent='Grid updated · '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
-  $('legendNote').textContent='Model field · '+grid.length+' sample points';
-  $('maplabel').textContent='PAKISTAN • WEATHER GRID READY';
-  renderField();if(selectedLayer==='wind')startAnimation();
-  setStatus('Weather field updated from '+grid.length+' model sample points. Values are forecast-model estimates, not direct readings from every district station.');
+  if(selectedLayer!=='wind'){$('updated').textContent='Local weather grid updated · '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});$('legendNote').textContent='Model field · '+grid.length+' points';setStatus('Local weather fields updated from '+grid.length+' model sample points.')}
+  renderField();
  }catch(error){console.error(error);$('updated').textContent='Weather grid unavailable';setStatus('Pakistan-wide weather layer could not load: '+error.message+'. Location weather may still work; press Refresh to retry.')}
 }
 function makeWindLocations(){
