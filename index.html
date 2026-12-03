@@ -452,44 +452,173 @@ function drawScalar(){
  if(!grid.length)return;fieldBuffer=makeScalarBuffer();if(!fieldBuffer)return;
  ctx.save();applyPakistanClip();ctx.globalAlpha=.82;ctx.drawImage(fieldBuffer,0,0,map.getSize().x,map.getSize().y);ctx.restore();
 }
-function drawWindStatic(){
- if(!grid.length)return;ctx.save();applyPakistanClip();
- grid.forEach(p=>{const point=localPoint(p.lat,p.lon),speed=Math.max(0,Number(p.wind_speed_10m)||0),direction=(Number(p.wind_direction_10m)||0)*Math.PI/180,length=8+Math.min(13,speed*.28),dx=Math.sin(direction)*length,dy=-Math.cos(direction)*length;
-  ctx.strokeStyle='rgba(17,126,166,.55)';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(point.x-dx*.5,point.y-dy*.5);ctx.lineTo(point.x+dx*.5,point.y+dy*.5);ctx.stroke();
- });ctx.restore();
+
+function windIndex(row,col){return row*WIND_DOMAIN.cols+col}
+function windAt(lat,lon,level){
+ const row=(lat-WIND_DOMAIN.south)/(WIND_DOMAIN.north-WIND_DOMAIN.south)*(WIND_DOMAIN.rows-1);
+ const col=(lon-WIND_DOMAIN.west)/(WIND_DOMAIN.east-WIND_DOMAIN.west)*(WIND_DOMAIN.cols-1);
+ if(row<0||col<0||row>WIND_DOMAIN.rows-1||col>WIND_DOMAIN.cols-1)return null;
+ const r0=Math.min(WIND_DOMAIN.rows-2,Math.floor(row)),c0=Math.min(WIND_DOMAIN.cols-2,Math.floor(col)),fy=row-r0,fx=col-c0;
+ const corners=[
+  [windField[windIndex(r0,c0)],(1-fx)*(1-fy)],
+  [windField[windIndex(r0,c0+1)],fx*(1-fy)],
+  [windField[windIndex(r0+1,c0+1)],fx*fy],
+  [windField[windIndex(r0+1,c0)],(1-fx)*fy]
+ ];
+ let u=0,v=0,total=0;
+ corners.forEach(([point,weight])=>{const vector=point&&point.layers&&point.layers[level];if(vector&&Number.isFinite(vector.u)&&Number.isFinite(vector.v)){u+=vector.u*weight;v+=vector.v*weight;total+=weight}});
+ if(total<.35)return null;
+ u/=total;v/=total;
+ const speedMs=Math.hypot(u,v),direction=(Math.atan2(-u,-v)*180/Math.PI+360)%360;
+ return {u,v,speedKmh:speedMs*3.6,direction};
+}
+function computeWindConvergence(){
+ const rows=WIND_DOMAIN.rows,cols=WIND_DOMAIN.cols;
+ const dLat=(WIND_DOMAIN.north-WIND_DOMAIN.south)/(rows-1),dLon=(WIND_DOMAIN.east-WIND_DOMAIN.west)/(cols-1);
+ for(let row=1;row<rows-1;row++)for(let col=1;col<cols-1;col++){
+  const center=windField[windIndex(row,col)],west=windField[windIndex(row,col-1)],east=windField[windIndex(row,col+1)],south=windField[windIndex(row-1,col)],north=windField[windIndex(row+1,col)];
+  const w=west.layers['850hPa'],e=east.layers['850hPa'],s=south.layers['850hPa'],n=north.layers['850hPa'];
+  if(!w||!e||!s||!n){center.convergence=null;continue}
+  const dx=dLon*111320*Math.cos(center.lat*Math.PI/180),dy=dLat*111320;
+  if(dx<=0||dy<=0){center.convergence=null;continue}
+  const dudx=(e.u-w.u)/(2*dx),dvdy=(n.v-s.v)/(2*dy);
+  center.convergence=-(dudx+dvdy)*1e5;
+ }
+}
+function windColor(speed){
+ const stops=[[0,[34,39,130]],[8,[42,67,179]],[20,[34,139,220]],[35,[27,196,211]],[55,[65,211,126]],[75,[207,224,70]],[100,[245,166,54]],[130,[233,65,57]],[170,[220,220,220]]];
+ const value=Math.max(0,Math.min(170,speed));let a=stops[0],b=stops[stops.length-1];
+ for(let i=0;i<stops.length-1;i++)if(value>=stops[i][0]&&value<=stops[i+1][0]){a=stops[i];b=stops[i+1];break}
+ const mix=(value-a[0])/(b[0]-a[0]||1),rgb=[0,1,2].map(k=>Math.round(a[1][k]+(b[1][k]-a[1][k])*mix));
+ const alpha=.45+Math.min(.45,speed/160);
+ return 'rgba('+rgb.join(',')+','+alpha.toFixed(2)+')';
+}
+function updateWindLegend(){
+ const level=WIND_LEVELS[activeWindLevel];
+ $('legendTitle').textContent='Wind speed · km/h · '+level.label;
+ $('legendGradient').style.background='linear-gradient(90deg,#222782,#2a43b3,#228bdb,#1bc4d3,#41d37e,#cfe046,#f5a636,#e94139)';
+ $('legendScale').textContent='0  ·  20  ·  40  ·  80  ·  120+ km/h';
+ $('legendNote').textContent='NOAA GFS • '+windField.length+' interpolated grid nodes';
+}
+function drawConvergence(){
+ if(!showConvergence||!windFieldReady)return;
+ ctx.save();ctx.globalCompositeOperation='screen';
+ windField.forEach(point=>{
+  if(!Number.isFinite(point.convergence))return;
+  const value=point.convergence;if(Math.abs(value)<.35)return;
+  const p=localPoint(point.lat,point.lon),radius=Math.max(18,Math.min(46,map.getSize().x/11));
+  const intensity=Math.min(.46,Math.abs(value)/7*.46);
+  const color=value>0?'54,238,207':'245,113,91';
+  const gradient=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,radius);
+  gradient.addColorStop(0,'rgba('+color+','+intensity+')');
+  gradient.addColorStop(.45,'rgba('+color+','+(intensity*.42)+')');
+  gradient.addColorStop(1,'rgba('+color+',0)');
+  ctx.fillStyle=gradient;ctx.fillRect(p.x-radius,p.y-radius,radius*2,radius*2);
+ });
+ ctx.restore();
+}
+function drawHeightContours(){
+ if(!showHeightContours||!windFieldReady)return;
+ const vals=windField.map(point=>point.z500).filter(Number.isFinite);if(vals.length<40)return;
+ const min=Math.floor(Math.min(...vals)/40)*40,max=Math.ceil(Math.max(...vals)/40)*40;
+ const rows=WIND_DOMAIN.rows,cols=WIND_DOMAIN.cols;
+ ctx.save();ctx.lineWidth=.85;ctx.strokeStyle='rgba(163,218,244,.72)';ctx.shadowColor='rgba(30,160,210,.38)';ctx.shadowBlur=2;ctx.beginPath();
+ const edges=[[0,1],[1,2],[2,3],[3,0]];
+ for(let row=0;row<rows-1;row++)for(let col=0;col<cols-1;col++){
+  const points=[
+   windField[windIndex(row,col)],windField[windIndex(row,col+1)],
+   windField[windIndex(row+1,col+1)],windField[windIndex(row+1,col)]
+  ];
+  if(points.some(point=>!point||!Number.isFinite(point.z500)))continue;
+  const projected=points.map(point=>localPoint(point.lat,point.lon));
+  const low=Math.min(...points.map(point=>point.z500)),high=Math.max(...points.map(point=>point.z500));
+  if(high-low<1)continue;
+  for(let level=min;level<=max;level+=40){
+   if(level<low||level>high)continue;
+   const crossings=[];
+   edges.forEach(([a,b])=>{
+    const va=points[a].z500,vb=points[b].z500;
+    if((va<level&&vb>=level)||(vb<level&&va>=level)){
+     const t=(level-va)/(vb-va),pa=projected[a],pb=projected[b];
+     crossings.push({x:pa.x+(pb.x-pa.x)*t,y:pa.y+(pb.y-pa.y)*t});
+    }
+   });
+   if(crossings.length===2){ctx.moveTo(crossings[0].x,crossings[0].y);ctx.lineTo(crossings[1].x,crossings[1].y)}
+   else if(crossings.length===4){ctx.moveTo(crossings[0].x,crossings[0].y);ctx.lineTo(crossings[1].x,crossings[1].y);ctx.moveTo(crossings[2].x,crossings[2].y);ctx.lineTo(crossings[3].x,crossings[3].y)}
+  }
+ }
+ ctx.stroke();ctx.restore();
+}
+function drawWindAnalysis(){
+ if(!windFieldReady)return;
+ drawConvergence();
+ drawHeightContours();
 }
 function renderField(){
- if(!canvas)setupCanvas();else setupCanvas();ctx.clearRect(0,0,map.getSize().x,map.getSize().y);if(!grid.length)return;
- if(selectedLayer==='wind')drawWindStatic();else drawScalar();
+ if(!canvas)setupCanvas();else setupCanvas();
+ ctx.clearRect(0,0,map.getSize().x,map.getSize().y);
+ if(selectedLayer==='wind'){drawWindAnalysis();return}
+ if(grid.length)drawScalar();
 }
-function nearestWind(lat,lon){
- let best=null,score=Infinity;for(const p of grid){const x=(p.lon-lon)*Math.cos(lat*Math.PI/180),y=p.lat-lat,dist=x*x+y*y;if(dist<score){score=dist;best=p}}return best;
-}
-function spawnParticle(){
- for(let i=0;i<160;i++){const lat=BOUNDS.south+Math.random()*(BOUNDS.north-BOUNDS.south),lon=BOUNDS.west+Math.random()*(BOUNDS.east-BOUNDS.west);if(insidePakistan(lat,lon))return{lat:lat,lon:lon,life:70+Math.random()*110}}
- return{lat:30+Math.random()*3,lon:67+Math.random()*4,life:70};
+function randomWindParticle(){
+ return {
+  lat:WIND_DOMAIN.south+Math.random()*(WIND_DOMAIN.north-WIND_DOMAIN.south),
+  lon:WIND_DOMAIN.west+Math.random()*(WIND_DOMAIN.east-WIND_DOMAIN.west),
+  life:65+Math.random()*125
+ };
 }
 function stopAnimation(){if(animationId)cancelAnimationFrame(animationId);animationId=0}
-function startAnimation(){stopAnimation();if(selectedLayer!=='wind'||!grid.length||document.hidden)return;if(!particles.length)particles=Array.from({length:150},spawnParticle);lastFrame=0;animationId=requestAnimationFrame(animateWind)}
+function advanceWind(point,vector,seconds){
+ const scale=3300,metersEast=vector.u*seconds*scale,metersNorth=vector.v*seconds*scale;
+ return {
+  lat:point.lat+metersNorth/111320,
+  lon:point.lon+metersEast/(111320*Math.max(.18,Math.cos(point.lat*Math.PI/180)))
+ };
+}
+function startAnimation(){
+ stopAnimation();if(selectedLayer!=='wind'||!windFieldReady||document.hidden)return;
+ if(!particles.length){
+  const count=Math.max(1000,Math.min(2600,Math.round(map.getSize().x*3.4)));
+  particles=Array.from({length:count},randomWindParticle);
+ }
+ renderField();lastFrame=0;animationId=requestAnimationFrame(animateWind);
+}
 function animateWind(time){
- if(selectedLayer!=='wind'||!grid.length){stopAnimation();return}
- const dt=Math.min(.05,Math.max(.012,(time-(lastFrame||time-33))/1000));lastFrame=time;setupCanvas();
- ctx.save();ctx.globalCompositeOperation='destination-out';ctx.fillStyle='rgba(0,0,0,.12)';ctx.fillRect(0,0,map.getSize().x,map.getSize().y);ctx.restore();
- ctx.save();applyPakistanClip();ctx.lineWidth=1.55;ctx.lineCap='round';ctx.strokeStyle='rgba(15,143,188,.78)';ctx.shadowColor='#56dff5';ctx.shadowBlur=3;
+ if(selectedLayer!=='wind'||!windFieldReady){stopAnimation();return}
+ const dt=Math.min(.045,Math.max(.012,(time-(lastFrame||time-33))/1000));lastFrame=time;setupCanvas();
+ ctx.save();ctx.globalCompositeOperation='destination-in';ctx.fillStyle='rgba(0,0,0,.91)';ctx.fillRect(0,0,map.getSize().x,map.getSize().y);ctx.restore();
+ ctx.save();ctx.lineCap='round';ctx.lineWidth=1.55;ctx.shadowBlur=1.8;ctx.shadowColor='rgba(125,220,242,.45)';
  particles.forEach(p=>{
-  const wind=nearestWind(p.lat,p.lon),speed=Math.max(1,Number(wind&&wind.wind_speed_10m)||0),from=Number(wind&&wind.wind_direction_10m)||0,bearing=(from+180)*Math.PI/180;
-  const distance=(speed*dt/3600)*30000,nextLat=p.lat+Math.cos(bearing)*distance/111.32,nextLon=p.lon+Math.sin(bearing)*distance/(111.32*Math.max(.25,Math.cos(p.lat*Math.PI/180)));
-  const a=localPoint(p.lat,p.lon),b=localPoint(nextLat,nextLon);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
-  p.lat=nextLat;p.lon=nextLon;p.life-=1;if(p.life<=0||!insidePakistan(p.lat,p.lon))Object.assign(p,spawnParticle());
+  const first=windAt(p.lat,p.lon,activeWindLevel);
+  if(!first){Object.assign(p,randomWindParticle());return}
+  const middle=advanceWind(p,first,dt*.5),midWind=windAt(middle.lat,middle.lon,activeWindLevel);
+  if(!midWind){Object.assign(p,randomWindParticle());return}
+  const next=advanceWind(p,midWind,dt),a=localPoint(p.lat,p.lon),b=localPoint(next.lat,next.lon);
+  ctx.strokeStyle=windColor(midWind.speedKmh);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+  p.lat=next.lat;p.lon=next.lon;p.life-=1;
+  if(p.life<=0||p.lat<WIND_DOMAIN.south||p.lat>WIND_DOMAIN.north||p.lon<WIND_DOMAIN.west||p.lon>WIND_DOMAIN.east)Object.assign(p,randomWindParticle());
  });
  ctx.restore();animationId=requestAnimationFrame(animateWind);
 }
 function selectLayer(layer){
  selectedLayer=layer;document.querySelectorAll('.layer-btn').forEach(button=>button.classList.toggle('active',button.dataset.layer===layer));
- if(layer==='wind'){$('legendTitle').textContent='Wind speed · km/h';$('legendGradient').style.background='linear-gradient(90deg,#d9f7ff,#54c9f0,#1689b9)';$('legendScale').textContent='Calm → Strong';$('legendNote').textContent='Animated 10 m wind flow';renderField();startAnimation()}
- else{stopAnimation();const scale=scales[layer];$('legendTitle').textContent=scale.title;$('legendGradient').style.background=scale.stops.map(stop=>'rgb('+stop.slice(1).join(',')+') '+Math.round(stop[0]*100)+'%').join(',');$('legendScale').textContent=scale.scale;$('legendNote').textContent='Interpolated from '+grid.length+' model points';renderField()}
+ $('windControls').hidden=layer!=='wind';
+ if(layer==='wind'){
+  updateWindLegend();renderField();startAnimation();
+ }else{
+  stopAnimation();const scale=scales[layer];$('legendTitle').textContent=scale.title;
+  $('legendGradient').style.background=scale.stops.map(stop=>'rgb('+stop.slice(1).join(',')+') '+Math.round(stop[0]*100)+'%').join(',');
+  $('legendScale').textContent=scale.scale;$('legendNote').textContent='Interpolated from '+grid.length+' model points';renderField();
+ }
 }
 document.querySelectorAll('.layer-btn').forEach(button=>button.addEventListener('click',()=>selectLayer(button.dataset.layer)));
+document.querySelectorAll('.wind-level-btn').forEach(button=>button.addEventListener('click',()=>{
+ activeWindLevel=button.dataset.windLevel;particles=[];
+ document.querySelectorAll('.wind-level-btn').forEach(item=>item.classList.toggle('active',item===button));
+ updateWindLegend();startAnimation();
+}));
+$('convergenceToggle').addEventListener('change',event=>{showConvergence=event.target.checked;renderField();if(selectedLayer==='wind')startAnimation()});
+$('heightToggle').addEventListener('change',event=>{showHeightContours=event.target.checked;renderField();if(selectedLayer==='wind')startAnimation()});
 $('districtToggle').addEventListener('change',event=>{if(!adm2Layer)return;if(event.target.checked)adm2Layer.addTo(map);else map.removeLayer(adm2Layer)});
 function renderCurrent(data,name,lat,lon){
  const c=data.current;$('place').textContent=name;$('temp').textContent=Math.round(c.temperature_2m)+'°C';$('condition').textContent=weatherDescription(c.weather_code);$('weatherIcon').textContent=weatherEmoji(c.weather_code);
