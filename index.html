@@ -3,318 +3,410 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#071522">
-<meta name="description" content="Pakistan weather map with animated wind, weather fields, district boundaries and forecasts.">
+<meta name="theme-color" content="#071b2a">
+<meta name="description" content="Weatherbuddy — an interactive Pakistan weather map with model-based wind, temperature, rain, humidity, pressure and five-day forecasts.">
 <link rel="manifest" href="./manifest.webmanifest">
-<title>Weatherbuddy — Pakistan Weather</title>
+<link rel="preconnect" href="https://tile.openstreetmap.org">
+<link rel="preconnect" href="https://api.open-meteo.com">
+<title>Weatherbuddy | Pakistan Weather Map</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-:root{color-scheme:dark;--bg:#071522;--panel:#0d2031;--panel2:#10283c;--line:#203b50;--muted:#9bb0c3;--text:#eef7ff;--blue:#25a8ff;--cyan:#37d6d0}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}button,input{font:inherit}button{cursor:pointer;color:inherit}
-.top{min-height:64px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);background:#091a29}
-.brand{font-size:20px;font-weight:750;white-space:nowrap}.brand small{display:block;color:var(--muted);font-size:11px;font-weight:500}.brand b{color:var(--cyan)}
-.topright{display:flex;align-items:center;gap:8px}.pill,.btn{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:9px 12px;color:var(--text)}.btn:active{transform:scale(.98)}.btn.primary{border-color:#176b91;background:#10415d}
-.layout{display:grid;grid-template-columns:218px minmax(0,1fr) 290px;height:calc(100dvh - 64px);min-height:590px}
-.side{background:var(--panel);padding:15px;overflow:auto;z-index:500}.left{border-right:1px solid var(--line)}.right{border-left:1px solid var(--line)}
-h2{font-size:14px;margin:2px 0 12px;letter-spacing:.2px}.muted{color:var(--muted)}
-.layerlist{display:grid;gap:5px}.layer{display:flex;align-items:center;gap:9px;padding:10px 9px;border-radius:11px;color:#d9e9f7;border:1px solid transparent;cursor:pointer}.layer.active{background:#123c5a;border-color:#1e6b99}.layer input{accent-color:var(--blue);width:17px;height:17px}
-.control-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}.control-row input{accent-color:var(--blue);width:17px;height:17px}
-.mapwrap{position:relative;min-width:0;background:#0b2637}#map{height:100%;width:100%;background:#102b3c}
-.mapbadge{position:absolute;z-index:450;top:13px;left:13px;background:#071b2bee;border:1px solid #28485f;border-radius:12px;padding:9px 12px;font-size:12px;pointer-events:none;max-width:calc(100% - 26px)}
-.legend{position:absolute;z-index:450;bottom:15px;left:13px;background:#071b2bee;padding:11px 13px;border:1px solid #28485f;border-radius:12px;font-size:12px;pointer-events:none;min-width:205px}.gradient{height:8px;width:180px;border-radius:9px;margin:7px 0;background:linear-gradient(90deg,#2563eb,#22d3ee,#4ade80,#facc15,#f97316,#ef4444)}.legend-note{font-size:10px;color:var(--muted)}
-.searchrow{display:flex;gap:6px}.search{min-width:0;flex:1;background:#071725;border:1px solid var(--line);border-radius:11px;padding:11px;color:white;margin:0 0 10px}.searchbtn{margin:0 0 10px;padding:0 12px}
-.weather-main{background:linear-gradient(140deg,#123d5b,#10283d);padding:15px;border:1px solid #28506b;border-radius:16px;margin-bottom:11px}.place{font-size:16px;font-weight:700}.temp{font-size:42px;font-weight:750;letter-spacing:-2px;margin:4px 0}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:7px}.metric{background:#10283c;border:1px solid var(--line);padding:10px;border-radius:12px;min-width:0}.metric strong{display:block;font-size:18px;margin-top:5px}.metric span{font-size:11px;color:var(--muted)}.forecast{display:flex;gap:6px;overflow:auto;margin-top:9px}.day{flex:1;min-width:63px;background:#10283c;padding:9px 6px;border-radius:11px;text-align:center;font-size:11px}.day b{display:block;font-size:13px;margin:5px 0}.status{font-size:11px;color:var(--muted);line-height:1.5;margin:12px 0}.foot{padding:11px 0;border-top:1px solid var(--line);margin-top:12px;font-size:10px;color:var(--muted);line-height:1.5}
-.leaflet-control-attribution{font-size:9px!important}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#10283c;color:white}.leaflet-bar a{background:#10283c!important;color:white!important;border-color:#29485e!important}
-@media(max-width:1000px){.layout{grid-template-columns:185px minmax(0,1fr);height:auto;min-height:calc(100dvh - 64px)}.right{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:10px}.right h2,.right .searchrow,.right .status,.right .foot{grid-column:1/-1}.mapwrap{height:62vh;min-height:430px}.left{grid-row:1}.mapwrap{grid-column:2;grid-row:1}.right{grid-row:2}}
-@media(max-width:600px){.top{min-height:58px;padding:0 11px}.brand{font-size:18px}.topright .pill{display:none}.topright .btn{padding:8px 9px;font-size:12px}.layout{display:flex;flex-direction:column;height:auto}.mapwrap{height:56vh;min-height:370px;order:1}.left{order:2;border:0;border-top:1px solid var(--line)}.right{order:3;display:block;border:0;border-top:1px solid var(--line)}.side{padding:13px}.layerlist{grid-template-columns:1fr 1fr;gap:3px}.layer{font-size:12px;padding:9px 5px}.legend{bottom:11px}.gradient{width:155px}.metrics{grid-template-columns:1fr 1fr}}
+:root{color-scheme:dark;--bg:#071522;--panel:#0d2233;--panel2:#102a3e;--line:#23445a;--text:#eff8ff;--muted:#9db5c7;--cyan:#43d6d2;--blue:#39aef3;--green:#66d7a4;--shadow:0 12px 34px #020c1680}
+*{box-sizing:border-box}
+html{background:var(--bg);scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(ellipse at 50% -20%,#133a53 0,#071522 48%);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input{font:inherit}
+button{color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.appbar{position:sticky;top:0;z-index:1000;background:#071a29ed;backdrop-filter:blur(16px);border-bottom:1px solid #244459}
+.bar-inner{max-width:1440px;min-height:72px;margin:auto;padding:10px 22px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand-mark{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:linear-gradient(145deg,#164d69,#0e2b41);border:1px solid #2a617c;box-shadow:inset 0 1px #ffffff18}
+.brand-name{font-size:21px;font-weight:800;letter-spacing:-.6px;line-height:1.1;white-space:nowrap}
+.brand-name span{color:var(--cyan)}
+.brand-sub{font-size:11px;color:var(--muted);margin-top:4px;letter-spacing:.25px}
+.bar-actions{display:flex;align-items:center;gap:9px}
+.icon-btn{min-height:44px;border:1px solid var(--line);border-radius:13px;background:#102b40;padding:9px 13px;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.icon-btn.primary{background:linear-gradient(135deg,#155a78,#12415c);border-color:#287999}
+.icon-btn:active,.layer-btn:active{transform:translateY(1px)}
+main{max-width:1440px;margin:0 auto;padding:22px}
+.intro{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin:3px 0 16px}
+h1{font-size:clamp(22px,3vw,30px);letter-spacing:-.8px;margin:0;font-weight:800}
+.intro p{margin:5px 0 0;color:var(--muted);font-size:13px}
+.searchbox{display:flex;gap:8px;width:min(100%,390px)}
+.searchbox input{flex:1;min-width:0;min-height:46px;padding:0 14px;color:var(--text);background:#0b2030;border:1px solid var(--line);border-radius:13px}
+.searchbox button{min-width:58px}
+.current-card{display:grid;grid-template-columns:minmax(235px,1.2fr) repeat(4,minmax(105px,.7fr));gap:10px;padding:14px;margin-bottom:16px;background:linear-gradient(120deg,#123c56,#0c273b 70%);border:1px solid #2b566e;border-radius:19px;box-shadow:var(--shadow)}
+.current-main{display:flex;align-items:center;gap:13px;min-width:0;padding:2px 8px}
+.weather-icon{font-size:38px;line-height:1;filter:drop-shadow(0 4px 8px #0005)}
+.current-place{font-size:13px;color:#c3d8e7;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.current-temp{font-size:36px;line-height:1.05;font-weight:800;letter-spacing:-1.8px;margin:2px 0}
+.current-condition{font-size:12px;color:#b4cad9}
+.stat{padding:10px 12px;border:1px solid #ffffff12;background:#071d2b70;border-radius:13px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.stat-label{font-size:11px;color:var(--muted);white-space:nowrap}
+.stat-value{font-size:19px;font-weight:750;margin-top:4px;white-space:nowrap}
+.stat-sub{font-size:10px;color:#91aabc;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.map-card{overflow:hidden;border:1px solid #25465c;border-radius:19px;background:#0b2030;box-shadow:var(--shadow)}
+.map-head{padding:15px 17px 12px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.map-title{font-weight:750;font-size:16px}
+.map-caption{font-size:11px;color:var(--muted);margin-top:3px}
+.live-pill{display:inline-flex;align-items:center;gap:7px;border:1px solid #22684f;background:#103b34;color:#9df1c9;padding:6px 10px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#56e4a0;box-shadow:0 0 0 4px #56e4a022}
+.map-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px 12px}
+.layer-scroll{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.layer-scroll::-webkit-scrollbar{display:none}
+.layer-btn{border:1px solid #2a4a60;background:#10283a;color:#c6d8e5;border-radius:11px;padding:9px 12px;min-height:42px;font-size:12px;font-weight:650;white-space:nowrap}
+.layer-btn.active{color:#efffff;background:#12506a;border-color:#3a9bbb;box-shadow:inset 0 0 0 1px #3a9bbb40}
+.boundary-toggle{display:flex;align-items:center;gap:7px;white-space:nowrap;font-size:11px;color:#c1d4e1;padding:8px 10px;border:1px solid #2a4a60;border-radius:11px;background:#10283a}
+.boundary-toggle input{width:17px;height:17px;accent-color:var(--cyan)}
+.map-wrap{height:540px;position:relative;background:#dce6e8}
+#map{height:100%;width:100%;background:#dce6e8}
+.map-label{position:absolute;z-index:500;top:13px;left:13px;pointer-events:none;background:#071b2be8;border:1px solid #365b70;border-radius:11px;padding:8px 11px;font-size:11px;font-weight:700;color:#eaf8ff;box-shadow:0 4px 16px #00101c30}
+.legend{position:absolute;z-index:500;left:13px;bottom:13px;max-width:230px;min-width:195px;padding:11px 13px;background:#071b2bed;border:1px solid #31566d;border-radius:13px;box-shadow:0 5px 20px #00101c55;pointer-events:none}
+.legend-title{font-size:11px;font-weight:750}
+.legend-gradient{height:8px;margin:8px 0 6px;border-radius:99px;background:linear-gradient(90deg,#2563eb,#22d3ee,#4ade80,#facc15,#ef4444)}
+.legend-scale{font-size:10px;color:#d8e8f2}
+.legend-note{font-size:10px;color:#9db5c7;margin-top:4px}
+.leaflet-container{font:12px system-ui,-apple-system,"Segoe UI",sans-serif}
+.leaflet-control-attribution{font-size:10px!important;background:#f6fbfccc!important}
+.leaflet-control-attribution a{color:#176083!important}
+.leaflet-bar a{color:#12364a!important}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#102b40;color:#eff8ff}
+.leaflet-popup-content{margin:10px 13px}
+.details{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;margin-top:16px}
+.detail-card{border:1px solid #25465c;border-radius:17px;background:linear-gradient(145deg,#0f293d,#0b2030);padding:16px;min-width:0}
+.section-title{font-size:15px;font-weight:750;margin:0 0 12px}
+.forecast{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.forecast-day{padding:11px 7px;text-align:center;border:1px solid #26475c;background:#102b40;border-radius:13px;min-width:0}
+.forecast-name{font-size:11px;color:#b2c8d7}
+.forecast-icon{font-size:21px;margin:7px 0}
+.forecast-range{font-size:12px;font-weight:750;white-space:nowrap}
+.forecast-rain{font-size:10px;color:#91b9cf;margin-top:5px}
+.metric-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.metric{border:1px solid #26475c;background:#102b40;border-radius:12px;padding:10px;min-width:0}
+.metric-name{font-size:10px;color:#9db5c7}
+.metric-value{font-size:16px;font-weight:750;margin-top:5px;overflow-wrap:anywhere}
+.status{font-size:11px;line-height:1.5;color:#a9c0d0;margin:14px 2px 0;min-height:18px}
+.footer{margin:18px 2px 8px;display:flex;justify-content:space-between;gap:12px;color:#7f9aac;font-size:10px}
+.footer a{color:#a7d7e9}
+@media(max-width:900px){main{padding:17px}.current-card{grid-template-columns:repeat(4,minmax(0,1fr))}.current-main{grid-column:1/-1;padding:2px 5px 8px}.details{grid-template-columns:1fr}.map-wrap{height:490px}}
+@media(max-width:600px){
+ .bar-inner{min-height:62px;padding:8px 12px;gap:8px}.brand-mark{width:39px;height:39px;font-size:21px;border-radius:12px}.brand-name{font-size:18px}.brand-sub{font-size:10px}
+ .bar-actions{gap:6px}.icon-btn{min-height:42px;padding:8px 10px;font-size:12px;border-radius:12px}.icon-btn .btn-text{display:none}
+ main{padding:13px 11px 22px}.intro{display:block;margin:4px 2px 12px}.intro p{font-size:12px}.searchbox{width:100%;margin-top:12px}.searchbox input{min-height:44px}
+ .current-card{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:10px;margin-bottom:12px;border-radius:16px}
+ .current-main{grid-column:1/-1;padding:5px 6px 8px}.weather-icon{font-size:34px}.current-temp{font-size:33px}
+ .stat{padding:9px 10px}.stat-value{font-size:17px}
+ .map-card{border-radius:16px}.map-head{padding:13px 13px 10px}.map-title{font-size:14px}.map-caption{font-size:10px}.live-pill{font-size:10px;padding:6px 8px}
+ .map-tools{display:block;padding:0 11px 10px}.layer-scroll{padding-bottom:2px}.layer-btn{padding:8px 11px;min-height:40px}.boundary-toggle{margin-top:7px;width:max-content}
+ .map-wrap{height:clamp(360px,51vh,470px)}.map-label{top:9px;left:9px;font-size:10px;padding:7px 9px}.legend{left:9px;bottom:9px;min-width:170px;padding:9px 11px}.legend-title{font-size:10px}
+ .details{gap:11px;margin-top:12px}.detail-card{padding:13px;border-radius:15px}.section-title{font-size:14px}.forecast{gap:5px}.forecast-day{padding:9px 3px}.forecast-range{font-size:10px}.forecast-name,.forecast-rain{font-size:9px}.forecast-icon{font-size:18px}
+ .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.metric{padding:9px}.metric-value{font-size:15px}
+ .footer{display:block;line-height:1.7;margin:15px 2px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
-<header class="top">
-  <div class="brand">🌦 Weather<b>buddy</b><small>Pakistan weather • maps • atmosphere</small></div>
-  <div class="topright"><span class="pill" id="updated">Loading weather grid…</span><button class="btn" id="locate">◎ My location</button><button class="btn primary" id="refreshGrid">↻ Refresh</button></div>
+<header class="appbar">
+ <div class="bar-inner">
+  <div class="brand">
+   <div class="brand-mark" aria-hidden="true">🌤️</div>
+   <div><div class="brand-name">Weather<span>buddy</span></div><div class="brand-sub">PAKISTAN WEATHER • MAPS • FORECASTS</div></div>
+  </div>
+  <div class="bar-actions">
+   <button class="icon-btn" id="locate" type="button" aria-label="Use my location">◎ <span class="btn-text">My location</span></button>
+   <button class="icon-btn primary" id="refreshGrid" type="button" aria-label="Refresh weather data">↻ <span class="btn-text">Refresh</span></button>
+  </div>
+ </div>
 </header>
-<main class="layout">
-  <aside class="side left">
-    <h2>Weather layers</h2>
-    <div class="layerlist" id="layers">
-      <label class="layer active"><input type="radio" name="layer" value="wind" checked> 🌬 Animated wind</label>
-      <label class="layer"><input type="radio" name="layer" value="temp"> 🌡 Temperature</label>
-      <label class="layer"><input type="radio" name="layer" value="rain"> 🌧 Precipitation</label>
-      <label class="layer"><input type="radio" name="layer" value="humidity"> 💧 Humidity</label>
-      <label class="layer"><input type="radio" name="layer" value="pressure"> ◉ Pressure</label>
-      <label class="layer"><input type="radio" name="layer" value="cloud"> ☁ Cloud cover</label>
-    </div>
-    <label class="control-row"><span>District boundaries</span><input type="checkbox" id="districtToggle"></label>
-    <div class="foot">Weather fields are sampled across Pakistan from Open-Meteo. Animated particles follow the sampled 10 m wind vectors. Values are model-based, not direct readings from every local station.</div>
-  </aside>
-  <section class="mapwrap">
-    <div id="map" aria-label="Interactive Pakistan weather map"></div>
-    <div class="mapbadge" id="maplabel">🇵🇰 Pakistan · Weather field loading</div>
-    <div class="legend"><span id="legendTitle">Wind speed · km/h</span><div class="gradient" id="legendGradient" style="background:linear-gradient(90deg,#d9f7ff,#54c9f0,#2987d7)"></div><span id="legendScale">Calm　→　Strong</span><div class="legend-note" id="legendNote">Animated 10 m wind direction</div></div>
-  </section>
-  <aside class="side right">
-    <h2>Location weather</h2>
-    <div class="searchrow"><input class="search" id="search" placeholder="Search Pakistan city or district…" aria-label="Search Pakistan city or district"><button class="btn searchbtn" id="searchBtn">Go</button></div>
-    <section class="weather-main"><div class="place" id="place">Islamabad, Pakistan</div><div class="temp" id="temp">—°</div><div id="condition" class="muted">Loading current conditions…</div></section>
-    <div class="metrics">
-      <div class="metric"><span>🌬 Wind</span><strong id="wind">—</strong><span id="direction">Direction —</span></div>
-      <div class="metric"><span>💧 Humidity</span><strong id="humidity">—</strong><span>Relative humidity</span></div>
-      <div class="metric"><span>◉ Pressure</span><strong id="pressure">—</strong><span>Mean sea level</span></div>
-      <div class="metric"><span>☁ Cloud cover</span><strong id="cloud">—</strong><span>Cloud percentage</span></div>
-      <div class="metric"><span>🌧 Precipitation</span><strong id="rain">—</strong><span>Current amount</span></div>
-      <div class="metric"><span>🌡 Feels like</span><strong id="feels">—</strong><span>Apparent temperature</span></div>
-    </div>
-    <h2 style="margin-top:16px">5-day forecast</h2><div class="forecast" id="forecast"></div>
-    <p class="status" id="sourceStatus">Weather data is loading. Select any point on the map or search a Pakistan location.</p>
-    <div class="foot">Map © OpenStreetMap contributors · CARTO basemap · Weather © Open-Meteo · Boundaries © geoBoundaries</div>
-  </aside>
+<main>
+ <section class="intro">
+  <div><h1>Pakistan Weather Map</h1><p>Explore live model conditions, wind flow and a five-day local forecast.</p></div>
+  <form class="searchbox" id="searchForm" role="search">
+   <input id="search" type="search" placeholder="Search a city or district…" aria-label="Search a Pakistan city or district" autocomplete="off">
+   <button class="icon-btn primary" type="submit">Search</button>
+  </form>
+ </section>
+ <section class="current-card" aria-label="Current weather">
+  <div class="current-main">
+   <div class="weather-icon" id="weatherIcon" aria-hidden="true">🌤️</div>
+   <div style="min-width:0">
+    <div class="current-place" id="place">Islamabad, Pakistan</div>
+    <div class="current-temp" id="temp">—°C</div>
+    <div class="current-condition" id="condition">Loading current conditions…</div>
+   </div>
+  </div>
+  <div class="stat"><div class="stat-label">Feels like</div><div class="stat-value" id="feels">—°</div><div class="stat-sub">Apparent temperature</div></div>
+  <div class="stat"><div class="stat-label">Wind</div><div class="stat-value" id="wind">—</div><div class="stat-sub" id="direction">Direction —</div></div>
+  <div class="stat"><div class="stat-label">Humidity</div><div class="stat-value" id="humidity">—</div><div class="stat-sub">Relative humidity</div></div>
+  <div class="stat"><div class="stat-label">Rain</div><div class="stat-value" id="rain">—</div><div class="stat-sub">Current precipitation</div></div>
+ </section>
+ <section class="map-card">
+  <div class="map-head">
+   <div><div class="map-title">Weather across Pakistan</div><div class="map-caption" id="updated">Loading weather grid…</div></div>
+   <div class="live-pill"><span class="live-dot"></span> MODEL DATA</div>
+  </div>
+  <div class="map-tools">
+   <div class="layer-scroll" id="layerControls" role="group" aria-label="Weather map layer">
+    <button class="layer-btn active" data-layer="wind" type="button">🌬 Wind</button>
+    <button class="layer-btn" data-layer="temp" type="button">🌡 Temperature</button>
+    <button class="layer-btn" data-layer="rain" type="button">🌧 Rain</button>
+    <button class="layer-btn" data-layer="humidity" type="button">💧 Humidity</button>
+    <button class="layer-btn" data-layer="pressure" type="button">◉ Pressure</button>
+    <button class="layer-btn" data-layer="cloud" type="button">☁ Clouds</button>
+   </div>
+   <label class="boundary-toggle"><input type="checkbox" id="districtToggle"> District borders</label>
+  </div>
+  <div class="map-wrap">
+   <div id="map" aria-label="Interactive weather map of Pakistan"></div>
+   <div class="map-label" id="maplabel">PAKISTAN • WEATHER FIELD</div>
+   <div class="legend">
+    <div class="legend-title" id="legendTitle">Wind speed · km/h</div>
+    <div class="legend-gradient" id="legendGradient" style="background:linear-gradient(90deg,#d9f7ff,#54c9f0,#2987d7)"></div>
+    <div class="legend-scale" id="legendScale">Calm → Strong</div>
+    <div class="legend-note" id="legendNote">Animated 10 m wind flow</div>
+   </div>
+  </div>
+ </section>
+ <section class="details">
+  <div class="detail-card">
+   <h2 class="section-title">Five-day forecast</h2>
+   <div class="forecast" id="forecast"><div class="forecast-day">Loading…</div></div>
+  </div>
+  <div class="detail-card">
+   <h2 class="section-title">Local conditions</h2>
+   <div class="metric-grid">
+    <div class="metric"><div class="metric-name">Pressure</div><div class="metric-value" id="pressure">—</div></div>
+    <div class="metric"><div class="metric-name">Cloud cover</div><div class="metric-value" id="cloud">—</div></div>
+    <div class="metric"><div class="metric-name">Wind direction</div><div class="metric-value" id="directionDetail">—</div></div>
+    <div class="metric"><div class="metric-name">Coordinates</div><div class="metric-value" id="coords">—</div></div>
+   </div>
+   <p class="status" id="sourceStatus" aria-live="polite">Weather data is loading…</p>
+  </div>
+ </section>
+ <footer class="footer">
+  <div>Weather data: <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · Boundaries: <a href="https://www.geoboundaries.org/" target="_blank" rel="noreferrer">geoBoundaries</a></div>
+  <div>Map tiles © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · Tap the map to inspect a location.</div>
+ </footer>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
 const BOUNDS={south:23.5,north:37.2,west:60.5,east:77.8,rows:8,cols:9};
-const map=L.map('map',{zoomControl:true,preferCanvas:true}).setView([30.4,69.3],5);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap © CARTO',maxZoom:18}).addTo(map);
-map.setMaxBounds([[20.5,56.5],[40.5,81.5]]);
-map.createPane('weatherPane');map.getPane('weatherPane').style.zIndex=350;map.getPane('weatherPane').style.pointerEvents='none';
-let marker=null,adm1Data=null,adm1Layer=null,adm2Layer=null,grid=[],selectedLayer='wind',particles=[],animationId=0,lastFrame=0,canvas=null,ctx=null,canvasOrigin=L.point(0,0),fieldLoaded=false;
-const weatherUrl=(lat,lon)=>'https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=5&timezone=Asia%2FKarachi';
-function compass(d){return ['N','NE','E','SE','S','SW','W','NW'][Math.round(d/45)%8]}
-function describe(c){if(c===0)return'Sunny / clear';if([1,2,3].includes(c))return'Partly cloudy';if([45,48].includes(c))return'Fog';if([51,53,55,56,57,61,63,65,66,67,80,81,82].includes(c))return'Rain / drizzle';if([71,73,75,77,85,86].includes(c))return'Snow';if([95,96,99].includes(c))return'Thunderstorm';return'Current weather'}
-function setStatus(s){$('sourceStatus').textContent=s}
-function geoBoundsUrl(level){return'https://www.geoboundaries.org/api/current/gbOpen/PAK/ADM'+level+'/'}
+const map=L.map('map',{zoomControl:true,preferCanvas:true,scrollWheelZoom:true}).setView([30.4,69.2],5);
+map.zoomControl.setPosition('topright');
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+ attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
+ minZoom:3,maxZoom:19,updateWhenIdle:true,keepBuffer:2
+}).addTo(map);
+map.setMaxBounds([[20.0,56.0],[41.0,82.5]]);
+map.createPane('weatherPane');map.getPane('weatherPane').style.zIndex=410;map.getPane('weatherPane').style.pointerEvents='none';
+map.createPane('districtPane');map.getPane('districtPane').style.zIndex=430;
+map.createPane('provincePane');map.getPane('provincePane').style.zIndex=440;
+let marker=null,adm1Data=null,adm1Layer=null,adm2Layer=null,grid=[],selectedLayer='wind',particles=[],animationId=0,lastFrame=0,canvas=null,ctx=null,canvasOrigin=L.point(0,0),fieldBuffer=null;
+let weatherRequest=0;
+const weatherUrl=(lat,lon)=>'https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=5&timezone=Asia%2FKarachi';
+function setStatus(message){$('sourceStatus').textContent=message}
+function compass(degrees){return ['N','NE','E','SE','S','SW','W','NW'][Math.round((degrees||0)/45)%8]}
+function weatherDescription(code){
+ if(code===0)return'Clear sky';if([1,2].includes(code))return'Mostly clear';if(code===3)return'Overcast';
+ if([45,48].includes(code))return'Fog';if([51,53,55,56,57,61,63,65,66,67,80,81,82].includes(code))return'Rain / drizzle';
+ if([71,73,75,77,85,86].includes(code))return'Snow';if([95,96,99].includes(code))return'Thunderstorm';return'Current conditions';
+}
+function weatherEmoji(code){
+ if(code===0)return'☀️';if([1,2].includes(code))return'🌤️';if(code===3)return'☁️';
+ if([45,48].includes(code))return'🌫️';if([51,53,55,56,57,61,63,65,66,67,80,81,82].includes(code))return'🌧️';
+ if([71,73,75,77,85,86].includes(code))return'🌨️';if([95,96,99].includes(code))return'⛈️';return'🌡️';
+}
+function boundaryMetaUrl(level){return'https://www.geoboundaries.org/api/current/gbOpen/PAK/ADM'+level+'/'}
 async function loadBoundary(level){
-  const response=await fetch(geoBoundsUrl(level));if(!response.ok)throw Error('geoBoundaries ADM'+level+' metadata unavailable');
-  const meta=await response.json();
-  const geometryUrl=meta.simplifiedGeometryGeoJSON||meta.gjDownloadURL;
-  if(!geometryUrl)throw Error('geoBoundaries ADM'+level+' GeoJSON URL missing');
-  const file=await fetch(geometryUrl);if(!file.ok)throw Error('geoBoundaries ADM'+level+' download failed');
-  return await file.json();
+ const response=await fetch(boundaryMetaUrl(level));if(!response.ok)throw Error('Boundary catalogue returned '+response.status);
+ const meta=await response.json(),url=meta.simplifiedGeometryGeoJSON||meta.gjDownloadURL;
+ if(!url)throw Error('No GeoJSON link for ADM'+level);
+ const file=await fetch(url);if(!file.ok)throw Error('Boundary GeoJSON returned '+file.status);return file.json();
 }
 function featureName(feature){const p=feature.properties||{};return p.shapeName||p.shapeNameAlt||p.shapeISO||'Administrative area'}
 async function loadBoundaries(){
-  try{
-    adm1Data=await loadBoundary(1);
-    adm1Layer=L.geoJSON(adm1Data,{style:{color:'#65c7e8',weight:1.5,opacity:.9,fillOpacity:0.015},onEachFeature:(f,l)=>l.bindTooltip(featureName(f),{sticky:true})}).addTo(map);
-    $('maplabel').textContent='🇵🇰 Pakistan · Province boundaries loaded';
-  }catch(e){console.warn('Province boundaries:',e);setStatus('Province boundary data could not load. Weather grid can still be displayed.')}
-  try{
-    const data=await loadBoundary(2);
-    adm2Layer=L.geoJSON(data,{style:{color:'#8daec1',weight:.65,opacity:.55,fillOpacity:0},onEachFeature:(f,l)=>{
-      l.bindTooltip(featureName(f),{sticky:true});
-      l.on('click',e=>{L.DomEvent.stopPropagation(e);const center=l.getBounds().getCenter(),name=featureName(f);map.fitBounds(l.getBounds(),{maxZoom:9,padding:[25,25]});loadWeather(center.lat,center.lng,name+', Pakistan')});
-    }});
-    if($('districtToggle').checked)adm2Layer.addTo(map);
-    setStatus('Province and district boundaries are ready. Districts can be tapped for local weather.');
-  }catch(e){console.warn('District boundaries:',e);setStatus('Province borders loaded; district boundary data is currently unavailable.')}
+ try{
+  adm1Data=await loadBoundary(1);
+  adm1Layer=L.geoJSON(adm1Data,{pane:'provincePane',style:{color:'#087c9b',weight:1.7,opacity:.95,fillColor:'#44c5d7',fillOpacity:.045},onEachFeature:(f,l)=>l.bindTooltip(featureName(f),{sticky:true})}).addTo(map);
+  const bounds=adm1Layer.getBounds();
+  if(bounds.isValid()){map.fitBounds(bounds,{padding:[24,24],maxZoom:5});setTimeout(()=>map.invalidateSize(),80)}
+  $('maplabel').textContent='PAKISTAN • PROVINCES LOADED';
+ }catch(error){console.warn('Province boundaries unavailable:',error);setStatus('The base map is available, but province outlines could not be loaded.')}
+ try{
+  const data=await loadBoundary(2);
+  adm2Layer=L.geoJSON(data,{pane:'districtPane',style:{color:'#386b7d',weight:.65,opacity:.75,fillOpacity:0},onEachFeature:(feature,layer)=>{
+   const name=featureName(feature);layer.bindTooltip(name,{sticky:true});
+   layer.on('click',event=>{L.DomEvent.stopPropagation(event);const center=layer.getBounds().getCenter();map.fitBounds(layer.getBounds(),{maxZoom:9,padding:[24,24]});loadWeather(center.lat,center.lng,name+', Pakistan')});
+  }});
+  if($('districtToggle').checked)adm2Layer.addTo(map);
+ }catch(error){console.warn('District boundaries unavailable:',error);setStatus('Province map is ready. District boundary data is temporarily unavailable.')}
 }
-function insideRing(lon,lat,ring){
-  let inside=false;
-  for(let i=0,j=ring.length-1;i<ring.length;j=i++){
-    const xi=ring[i][0],yi=ring[i][1],xj=ring[j][0],yj=ring[j][1];
-    const cross=((yi>lat)!==(yj>lat))&&(lon<(xj-xi)*(lat-yi)/(yj-yi+Number.EPSILON)+xi);
-    if(cross)inside=!inside;
-  }
-  return inside;
+function pointInRing(lon,lat,ring){
+ let inside=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const xi=ring[i][0],yi=ring[i][1],xj=ring[j][0],yj=ring[j][1];if(((yi>lat)!==(yj>lat))&&(lon<(xj-xi)*(lat-yi)/(yj-yi+Number.EPSILON)+xi))inside=!inside}return inside;
 }
 function insidePakistan(lat,lon){
-  if(!adm1Data||!adm1Data.features)return lat>=BOUNDS.south&&lat<=BOUNDS.north&&lon>=BOUNDS.west&&lon<=BOUNDS.east;
-  return adm1Data.features.some(f=>{
-    const g=f.geometry;if(!g)return false;
-    const polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
-    return polys.some(poly=>poly.length&&insideRing(lon,lat,poly[0])&&!poly.slice(1).some(hole=>insideRing(lon,lat,hole)));
-  });
+ if(!adm1Data||!adm1Data.features)return lat>=BOUNDS.south&&lat<=BOUNDS.north&&lon>=BOUNDS.west&&lon<=BOUNDS.east;
+ return adm1Data.features.some(feature=>{
+  const g=feature.geometry;if(!g)return false;const polygons=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
+  return polygons.some(poly=>poly.length&&pointInRing(lon,lat,poly[0])&&!poly.slice(1).some(hole=>pointInRing(lon,lat,hole)));
+ });
 }
 function makeGridLocations(){
-  const out=[];
-  for(let r=0;r<BOUNDS.rows;r++)for(let c=0;c<BOUNDS.cols;c++){
-    out.push({lat:BOUNDS.south+(BOUNDS.north-BOUNDS.south)*r/(BOUNDS.rows-1),lon:BOUNDS.west+(BOUNDS.east-BOUNDS.west)*c/(BOUNDS.cols-1)});
-  }
-  return out;
+ const points=[];for(let row=0;row<BOUNDS.rows;row++)for(let col=0;col<BOUNDS.cols;col++)points.push({
+  lat:BOUNDS.south+(BOUNDS.north-BOUNDS.south)*row/(BOUNDS.rows-1),
+  lon:BOUNDS.west+(BOUNDS.east-BOUNDS.west)*col/(BOUNDS.cols-1)
+ });return points;
 }
 async function loadGrid(force){
-  const cacheKey='weatherbuddy-grid-v2';
-  if(!force){
-    try{const cached=JSON.parse(localStorage.getItem(cacheKey)||'null');if(cached&&Date.now()-cached.savedAt<10*60*1000&&Array.isArray(cached.points)&&cached.points.length){grid=cached.points;fieldLoaded=true;$('updated').textContent='Grid cached · '+new Date(cached.savedAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});$('maplabel').textContent='🇵🇰 Pakistan · Cached model weather field';renderField();if(selectedLayer==='wind')startAnimation();return}}catch(e){}
-  }
-  $('updated').textContent='Fetching Pakistan grid…';$('maplabel').textContent='🇵🇰 Pakistan · Sampling weather grid';
-  const locations=makeGridLocations();
-  const lats=locations.map(p=>p.lat.toFixed(3)).join(','),lons=locations.map(p=>p.lon.toFixed(3)).join(',');
-  const url='https://api.open-meteo.com/v1/forecast?latitude='+lats+'&longitude='+lons+'&current=temperature_2m,relative_humidity_2m,precipitation,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m&timezone=Asia%2FKarachi';
-  try{
-    const response=await fetch(url);if(!response.ok)throw Error('Weather grid request failed ('+response.status+')');
-    const payload=await response.json(),items=Array.isArray(payload)?payload:[payload];
-    if(items.length!==locations.length)throw Error('Weather service returned an incomplete grid');
-    grid=locations.map((p,i)=>Object.assign({},p,items[i]&&items[i].current?items[i].current:{})).filter(p=>Number.isFinite(p.temperature_2m));
-    if(grid.length<20)throw Error('Not enough grid points were returned');
-    fieldLoaded=true;
-    try{localStorage.setItem(cacheKey,JSON.stringify({savedAt:Date.now(),points:grid}))}catch(e){}
-    $('updated').textContent='Grid updated · '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
-    $('maplabel').textContent='🇵🇰 Pakistan · Live model weather field';
-    $('legendNote').textContent='Sampled model grid · '+grid.length+' points';
-    renderField();
-    if(selectedLayer==='wind')startAnimation();
-    setStatus('Pakistan weather grid updated from '+grid.length+' coordinate samples. These are model-based conditions, not direct station observations.');
-  }catch(e){
-    console.error(e);$('updated').textContent='Grid unavailable';setStatus('Could not load the Pakistan weather grid: '+e.message+'. Check your internet connection and press Refresh.');
-  }
+ const cacheKey='weatherbuddy-grid-v3';
+ if(!force){try{const cached=JSON.parse(localStorage.getItem(cacheKey)||'null');if(cached&&Date.now()-cached.savedAt<10*60*1000&&Array.isArray(cached.points)&&cached.points.length>20){grid=cached.points;$('updated').textContent='Grid cached · '+new Date(cached.savedAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});$('legendNote').textContent='72 model sample points';renderField();if(selectedLayer==='wind')startAnimation();return}}catch(error){}}
+ $('updated').textContent='Updating Pakistan weather grid…';setStatus('Downloading model conditions for 72 points across Pakistan…');
+ const locations=makeGridLocations(),latitudes=locations.map(p=>p.lat.toFixed(3)).join(','),longitudes=locations.map(p=>p.lon.toFixed(3)).join(',');
+ const url='https://api.open-meteo.com/v1/forecast?latitude='+latitudes+'&longitude='+longitudes+'&current=temperature_2m,relative_humidity_2m,precipitation,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m&timezone=Asia%2FKarachi';
+ try{
+  const response=await fetch(url);if(!response.ok)throw Error('Weather grid request failed ('+response.status+')');
+  const payload=await response.json(),items=Array.isArray(payload)?payload:[payload];
+  if(items.length!==locations.length)throw Error('The weather service returned an incomplete grid ('+items.length+'/'+locations.length+')');
+  grid=locations.map((point,index)=>Object.assign({},point,items[index]&&items[index].current?items[index].current:{})).filter(p=>Number.isFinite(p.temperature_2m));
+  if(grid.length<20)throw Error('Only '+grid.length+' usable weather points were returned');
+  try{localStorage.setItem(cacheKey,JSON.stringify({savedAt:Date.now(),points:grid}))}catch(error){}
+  $('updated').textContent='Grid updated · '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  $('legendNote').textContent='Model field · '+grid.length+' sample points';
+  $('maplabel').textContent='PAKISTAN • WEATHER GRID READY';
+  renderField();if(selectedLayer==='wind')startAnimation();
+  setStatus('Weather field updated from '+grid.length+' model sample points. Values are forecast-model estimates, not direct readings from every district station.');
+ }catch(error){console.error(error);$('updated').textContent='Weather grid unavailable';setStatus('Pakistan-wide weather layer could not load: '+error.message+'. Location weather may still work; press Refresh to retry.')}
 }
 const scales={
- temp:{title:'Temperature · °C',low:-5,high:45,stops:[[0,45,92,190],[.35,40,178,205],[.62,120,205,115],[.82,250,194,65],[1,220,65,55]],legend:'−5　 10　 25　 40+'},
- rain:{title:'Precipitation · mm',low:0,high:15,stops:[[0,30,50,100],[.15,45,130,210],[.4,55,205,200],[.7,245,220,95],[1,238,105,65]],legend:'0　 1　 5　 10　 15+'},
- humidity:{title:'Relative humidity · %',low:0,high:100,stops:[[0,130,75,45],[.35,225,180,80],[.65,70,190,190],[1,45,110,220]],legend:'0　 25　 50　 75　 100'},
- pressure:{title:'Mean sea-level pressure · hPa',low:970,high:1040,stops:[[0,80,55,145],[.35,60,155,205],[.7,90,205,150],[1,245,190,65]],legend:'970　 990　 1010　 1030　 1040'},
- cloud:{title:'Cloud cover · %',low:0,high:100,stops:[[0,20,45,85],[.3,55,115,165],[.65,150,170,185],[1,245,245,240]],legend:'0　 25　 50　 75　 100'}
+ temp:{title:'Temperature · °C',min:-5,max:45,stops:[[0,40,89,180],[.28,35,157,211],[.52,77,199,163],[.74,248,205,82],[1,218,66,54]],scale:'−5°  ·  10°  ·  25°  ·  40°+'},
+ rain:{title:'Precipitation · mm',min:0,max:15,stops:[[0,32,65,126],[.2,34,139,209],[.48,54,202,201],[.73,249,219,99],[1,232,91,68]],scale:'0  ·  3  ·  7  ·  11  ·  15+'},
+ humidity:{title:'Relative humidity · %',min:0,max:100,stops:[[0,171,100,65],[.35,229,190,92],[.65,64,190,181],[1,43,111,210]],scale:'0%  ·  25%  ·  50%  ·  75%  ·  100%'},
+ pressure:{title:'Sea-level pressure · hPa',min:970,max:1045,stops:[[0,103,74,174],[.35,55,149,204],[.68,83,197,151],[1,241,190,75]],scale:'970  ·  990  ·  1010  ·  1030  ·  1045'},
+ cloud:{title:'Cloud cover · %',min:0,max:100,stops:[[0,30,66,110],[.3,75,131,165],[.68,161,184,198],[1,246,247,239]],scale:'0%  ·  25%  ·  50%  ·  75%  ·  100%'}
 };
-function interpolateColor(scale,value){
-  const t=Math.max(0,Math.min(1,(value-scale.low)/(scale.high-scale.low))),stops=scale.stops;
-  let a=stops[0],b=stops[stops.length-1];for(let i=0;i<stops.length-1;i++)if(t>=stops[i][0]&&t<=stops[i+1][0]){a=stops[i];b=stops[i+1];break}
-  const f=(t-a[0])/(b[0]-a[0]||1),v=[1,2,3].map(k=>Math.round(a[k]+(b[k]-a[k])*f));
-  return'rgb('+v.join(',')+')';
+function getValue(point,layer){return layer==='temp'?point.temperature_2m:layer==='rain'?point.precipitation:layer==='humidity'?point.relative_humidity_2m:layer==='pressure'?point.pressure_msl:point.cloud_cover}
+function colorAt(scale,value){
+ const t=Math.max(0,Math.min(1,(value-scale.min)/(scale.max-scale.min))),stops=scale.stops;let a=stops[0],b=stops[stops.length-1];
+ for(let i=0;i<stops.length-1;i++)if(t>=stops[i][0]&&t<=stops[i+1][0]){a=stops[i];b=stops[i+1];break}
+ const f=(t-a[0])/(b[0]-a[0]||1);return[1,2,3].map(k=>Math.round(a[k]+(b[k]-a[k])*f));
 }
-function valueFor(p,layer){return layer==='temp'?p.temperature_2m:layer==='rain'?p.precipitation:layer==='humidity'?p.relative_humidity_2m:layer==='pressure'?p.pressure_msl:p.cloud_cover}
 function setupCanvas(){
-  if(!canvas){canvas=L.DomUtil.create('canvas','weather-canvas');map.getPane('weatherPane').appendChild(canvas);ctx=canvas.getContext('2d',{alpha:true})}
-  const size=map.getSize(),dpr=Math.min(window.devicePixelRatio||1,2),width=Math.round(size.x*dpr),height=Math.round(size.y*dpr);
-  canvas.style.width=size.x+'px';canvas.style.height=size.y+'px';
-  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  canvasOrigin=map.containerPointToLayerPoint([0,0]);L.DomUtil.setPosition(canvas,canvasOrigin);
+ if(!canvas){canvas=L.DomUtil.create('canvas','weather-canvas');canvas.style.pointerEvents='none';map.getPane('weatherPane').appendChild(canvas);ctx=canvas.getContext('2d',{alpha:true})}
+ const size=map.getSize(),dpr=Math.min(window.devicePixelRatio||1,2),w=Math.round(size.x*dpr),h=Math.round(size.y*dpr);
+ canvas.style.width=size.x+'px';canvas.style.height=size.y+'px';if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;fieldBuffer=null}
+ ctx.setTransform(dpr,0,0,dpr,0,0);canvasOrigin=map.containerPointToLayerPoint([0,0]);L.DomUtil.setPosition(canvas,canvasOrigin);
 }
 function localPoint(lat,lon){return map.latLngToLayerPoint([lat,lon]).subtract(canvasOrigin)}
-function traceMask(){
-  if(!adm1Data||!adm1Data.features)return false;
-  ctx.beginPath();
-  function ringPath(ring){ring.forEach((coord,i)=>{const p=localPoint(coord[1],coord[0]);if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y)});ctx.closePath()}
-  adm1Data.features.forEach(f=>{
-    const g=f.geometry;if(!g)return;
-    const polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
-    polys.forEach(poly=>poly.forEach(ringPath));
-  });
-  try{ctx.clip('evenodd')}catch(e){ctx.clip()}
-  return true;
+function applyPakistanClip(){
+ if(!adm1Data||!adm1Data.features)return false;
+ ctx.beginPath();
+ function addRing(ring){for(let i=0;i<ring.length;i++){const p=localPoint(ring[i][1],ring[i][0]);if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y)}ctx.closePath()}
+ adm1Data.features.forEach(feature=>{const g=feature.geometry;if(!g)return;const polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];polys.forEach(poly=>poly.forEach(addRing))});
+ try{ctx.clip('evenodd')}catch(error){ctx.clip()}return true;
+}
+function makeScalarBuffer(){
+ if(!grid.length)return null;
+ const scale=scales[selectedLayer];if(!scale)return null;
+ const size=map.getSize(),rw=Math.max(120,Math.ceil(size.x/2.5)),rh=Math.max(120,Math.ceil(size.y/2.5));
+ const projected=grid.map(p=>{const q=localPoint(p.lat,p.lon);return{x:q.x,y:q.y,v:getValue(p,selectedLayer)}}).filter(p=>Number.isFinite(p.v));
+ const buffer=document.createElement('canvas');buffer.width=rw;buffer.height=rh;const bctx=buffer.getContext('2d'),image=bctx.createImageData(rw,rh),data=image.data;
+ for(let y=0;y<rh;y++)for(let x=0;x<rw;x++){
+  const px=x*size.x/rw,py=y*size.y/rh;let sum=0,weightSum=0;
+  for(let i=0;i<projected.length;i++){const point=projected[i],dx=px-point.x,dy=py-point.y,d2=dx*dx+dy*dy,weight=1/(d2+90);sum+=point.v*weight;weightSum+=weight}
+  if(!weightSum)continue;const rgb=colorAt(scale,sum/weightSum),index=(y*rw+x)*4;
+  data[index]=rgb[0];data[index+1]=rgb[1];data[index+2]=rgb[2];data[index+3]=190;
+ }
+ bctx.putImageData(image,0,0);return buffer;
 }
 function drawScalar(){
-  if(!grid.length)return;
-  const scale=scales[selectedLayer];if(!scale)return;
-  const dx=(BOUNDS.east-BOUNDS.west)/(BOUNDS.cols-1),dy=(BOUNDS.north-BOUNDS.south)/(BOUNDS.rows-1);
-  const rowStep=Math.abs(localPoint(BOUNDS.south+dy,BOUNDS.west).y-localPoint(BOUNDS.south,BOUNDS.west).y);
-  const colStep=Math.abs(localPoint(BOUNDS.south,BOUNDS.west+dx).x-localPoint(BOUNDS.south,BOUNDS.west).x);
-  const radius=Math.max(18,Math.min(92,Math.min(rowStep,colStep)*.95));
-  grid.forEach(p=>{
-    const val=valueFor(p,selectedLayer);if(!Number.isFinite(val))return;
-    const point=localPoint(p.lat,p.lon),color=interpolateColor(scale,val);
-    const grad=ctx.createRadialGradient(point.x,point.y,0,point.x,point.y,radius);
-    grad.addColorStop(0,color.replace('rgb(','rgba(').replace(')',',0.48)'));
-    grad.addColorStop(.48,color.replace('rgb(','rgba(').replace(')',',0.27)'));
-    grad.addColorStop(1,color.replace('rgb(','rgba(').replace(')',',0)'));
-    ctx.fillStyle=grad;ctx.fillRect(point.x-radius,point.y-radius,radius*2,radius*2);
-  });
-}
-function drawBoundaryMask(callback){
-  ctx.save();traceMask();callback();ctx.restore();
-}
-function renderField(){
-  if(!canvas)setupCanvas();else setupCanvas();
-  ctx.clearRect(0,0,map.getSize().x,map.getSize().y);
-  if(!grid.length)return;
-  if(selectedLayer==='wind'){drawWindStatic();return}
-  drawBoundaryMask(drawScalar);
+ if(!grid.length)return;fieldBuffer=makeScalarBuffer();if(!fieldBuffer)return;
+ ctx.save();applyPakistanClip();ctx.globalAlpha=.82;ctx.drawImage(fieldBuffer,0,0,map.getSize().x,map.getSize().y);ctx.restore();
 }
 function drawWindStatic(){
-  drawBoundaryMask(()=>{
-    grid.forEach(p=>{
-      const point=localPoint(p.lat,p.lon),speed=Number(p.wind_speed_10m)||0,dir=(Number(p.wind_direction_10m)||0)*Math.PI/180;
-      const len=7+Math.min(16,speed*.35),dx=Math.sin(dir)*len,dy=-Math.cos(dir)*len;
-      ctx.strokeStyle='rgba(105,205,239,'+(0.20+Math.min(.45,speed/90))+')';ctx.lineWidth=1.1;
-      ctx.beginPath();ctx.moveTo(point.x-dx*.5,point.y-dy*.5);ctx.lineTo(point.x+dx*.5,point.y+dy*.5);ctx.stroke();
-    });
-  });
+ if(!grid.length)return;ctx.save();applyPakistanClip();
+ grid.forEach(p=>{const point=localPoint(p.lat,p.lon),speed=Math.max(0,Number(p.wind_speed_10m)||0),direction=(Number(p.wind_direction_10m)||0)*Math.PI/180,length=8+Math.min(13,speed*.28),dx=Math.sin(direction)*length,dy=-Math.cos(direction)*length;
+  ctx.strokeStyle='rgba(17,126,166,.55)';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(point.x-dx*.5,point.y-dy*.5);ctx.lineTo(point.x+dx*.5,point.y+dy*.5);ctx.stroke();
+ });ctx.restore();
+}
+function renderField(){
+ if(!canvas)setupCanvas();else setupCanvas();ctx.clearRect(0,0,map.getSize().x,map.getSize().y);if(!grid.length)return;
+ if(selectedLayer==='wind')drawWindStatic();else drawScalar();
 }
 function nearestWind(lat,lon){
-  let best=null,score=Infinity;
-  for(const p of grid){const x=(p.lon-lon)*Math.cos(lat*Math.PI/180),y=p.lat-lat,d=x*x+y*y;if(d<score){score=d;best=p}}
-  return best;
+ let best=null,score=Infinity;for(const p of grid){const x=(p.lon-lon)*Math.cos(lat*Math.PI/180),y=p.lat-lat,dist=x*x+y*y;if(dist<score){score=dist;best=p}}return best;
 }
 function spawnParticle(){
-  for(let n=0;n<100;n++){const lat=BOUNDS.south+Math.random()*(BOUNDS.north-BOUNDS.south),lon=BOUNDS.west+Math.random()*(BOUNDS.east-BOUNDS.west);if(insidePakistan(lat,lon))return{lat:lat,lon:lon,life:40+Math.random()*130}}
-  return{lat:30+Math.random()*3,lon:67+Math.random()*4,life:60};
-}
-function startAnimation(){
-  stopAnimation();if(selectedLayer!=='wind'||!grid.length)return;
-  if(!particles.length)particles=Array.from({length:190},spawnParticle);
-  lastFrame=0;animationId=requestAnimationFrame(animateWind);
+ for(let i=0;i<160;i++){const lat=BOUNDS.south+Math.random()*(BOUNDS.north-BOUNDS.south),lon=BOUNDS.west+Math.random()*(BOUNDS.east-BOUNDS.west);if(insidePakistan(lat,lon))return{lat:lat,lon:lon,life:70+Math.random()*110}}
+ return{lat:30+Math.random()*3,lon:67+Math.random()*4,life:70};
 }
 function stopAnimation(){if(animationId)cancelAnimationFrame(animationId);animationId=0}
+function startAnimation(){stopAnimation();if(selectedLayer!=='wind'||!grid.length||document.hidden)return;if(!particles.length)particles=Array.from({length:150},spawnParticle);lastFrame=0;animationId=requestAnimationFrame(animateWind)}
 function animateWind(time){
-  if(selectedLayer!=='wind'||!grid.length){stopAnimation();return}
-  const dt=Math.min(.05,Math.max(.012,(time-(lastFrame||time-33))/1000));lastFrame=time;
-  setupCanvas();ctx.save();ctx.globalCompositeOperation='destination-out';ctx.fillStyle='rgba(0,0,0,0.13)';ctx.fillRect(0,0,map.getSize().x,map.getSize().y);ctx.restore();
-  ctx.save();traceMask();ctx.lineWidth=1.35;ctx.lineCap='round';ctx.strokeStyle='rgba(166,231,255,.62)';
-  particles.forEach(p=>{
-    const w=nearestWind(p.lat,p.lon),speed=Math.max(0,Number(w&&w.wind_speed_10m)||0),from=Number(w&&w.wind_direction_10m)||0,bearing=(from+180)*Math.PI/180;
-    const distance=(Math.max(2,speed)*dt/3600)*1800;
-    const nextLat=p.lat+Math.cos(bearing)*distance/111.32;
-    const nextLon=p.lon+Math.sin(bearing)*distance/(111.32*Math.max(.25,Math.cos(p.lat*Math.PI/180)));
-    const a=localPoint(p.lat,p.lon),b=localPoint(nextLat,nextLon);
-    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
-    p.lat=nextLat;p.lon=nextLon;p.life-=1;
-    if(p.life<=0||!insidePakistan(p.lat,p.lon))Object.assign(p,spawnParticle());
-  });
-  ctx.restore();animationId=requestAnimationFrame(animateWind);
+ if(selectedLayer!=='wind'||!grid.length){stopAnimation();return}
+ const dt=Math.min(.05,Math.max(.012,(time-(lastFrame||time-33))/1000));lastFrame=time;setupCanvas();
+ ctx.save();ctx.globalCompositeOperation='destination-out';ctx.fillStyle='rgba(0,0,0,.12)';ctx.fillRect(0,0,map.getSize().x,map.getSize().y);ctx.restore();
+ ctx.save();applyPakistanClip();ctx.lineWidth=1.55;ctx.lineCap='round';ctx.strokeStyle='rgba(15,143,188,.78)';ctx.shadowColor='#56dff5';ctx.shadowBlur=3;
+ particles.forEach(p=>{
+  const wind=nearestWind(p.lat,p.lon),speed=Math.max(1,Number(wind&&wind.wind_speed_10m)||0),from=Number(wind&&wind.wind_direction_10m)||0,bearing=(from+180)*Math.PI/180;
+  const distance=(speed*dt/3600)*30000,nextLat=p.lat+Math.cos(bearing)*distance/111.32,nextLon=p.lon+Math.sin(bearing)*distance/(111.32*Math.max(.25,Math.cos(p.lat*Math.PI/180)));
+  const a=localPoint(p.lat,p.lon),b=localPoint(nextLat,nextLon);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+  p.lat=nextLat;p.lon=nextLon;p.life-=1;if(p.life<=0||!insidePakistan(p.lat,p.lon))Object.assign(p,spawnParticle());
+ });
+ ctx.restore();animationId=requestAnimationFrame(animateWind);
 }
 function selectLayer(layer){
-  selectedLayer=layer;
-  document.querySelectorAll('.layer').forEach(label=>label.classList.toggle('active',label.querySelector('input').value===layer));
-  if(layer==='wind'){
-    $('legendTitle').textContent='Wind speed · km/h';$('legendScale').textContent='Calm　→　Strong';$('legendGradient').style.background='linear-gradient(90deg,#d9f7ff,#54c9f0,#2987d7)';$('legendNote').textContent='Animated 10 m wind direction';
-    renderField();startAnimation();
-  }else{
-    stopAnimation();const s=scales[layer];$('legendTitle').textContent=s.title;$('legendScale').textContent=s.legend;$('legendGradient').style.background=s.stops.map((v)=>'rgb('+v.slice(1).join(',')+') '+Math.round(v[0]*100)+'%').join(',');$('legendNote').textContent='Sampled model field · '+grid.length+' locations';renderField();
-  }
+ selectedLayer=layer;document.querySelectorAll('.layer-btn').forEach(button=>button.classList.toggle('active',button.dataset.layer===layer));
+ if(layer==='wind'){$('legendTitle').textContent='Wind speed · km/h';$('legendGradient').style.background='linear-gradient(90deg,#d9f7ff,#54c9f0,#1689b9)';$('legendScale').textContent='Calm → Strong';$('legendNote').textContent='Animated 10 m wind flow';renderField();startAnimation()}
+ else{stopAnimation();const scale=scales[layer];$('legendTitle').textContent=scale.title;$('legendGradient').style.background=scale.stops.map(stop=>'rgb('+stop.slice(1).join(',')+') '+Math.round(stop[0]*100)+'%').join(',');$('legendScale').textContent=scale.scale;$('legendNote').textContent='Interpolated from '+grid.length+' model points';renderField()}
 }
-document.querySelectorAll('input[name=layer]').forEach(el=>el.addEventListener('change',()=>selectLayer(el.value)));
-$('districtToggle').addEventListener('change',e=>{if(!adm2Layer)return;if(e.target.checked)adm2Layer.addTo(map);else map.removeLayer(adm2Layer)});
-function currentCard(data,name){
-  const c=data.current;$('place').textContent=name;$('temp').textContent=Math.round(c.temperature_2m)+'°C';$('condition').textContent=describe(c.weather_code);
-  $('wind').textContent=Math.round(c.wind_speed_10m)+' km/h';$('direction').textContent=compass(c.wind_direction_10m)+' · '+Math.round(c.wind_direction_10m)+'°';
-  $('humidity').textContent=c.relative_humidity_2m+'%';$('pressure').textContent=Math.round(c.pressure_msl)+' hPa';$('cloud').textContent=c.cloud_cover+'%';
-  $('rain').textContent=c.precipitation+' mm';$('feels').textContent=Math.round(c.apparent_temperature)+'°C';
-  if(data.daily&&data.daily.time){$('forecast').innerHTML=data.daily.time.map((day,i)=>'<div class="day">'+new Date(day+'T12:00:00').toLocaleDateString([],{weekday:'short'})+'<b>'+Math.round(data.daily.temperature_2m_max[i])+'° / '+Math.round(data.daily.temperature_2m_min[i])+'°</b><span>'+describe(data.daily.weather_code[i])+'</span></div>').join('')}
+document.querySelectorAll('.layer-btn').forEach(button=>button.addEventListener('click',()=>selectLayer(button.dataset.layer)));
+$('districtToggle').addEventListener('change',event=>{if(!adm2Layer)return;if(event.target.checked)adm2Layer.addTo(map);else map.removeLayer(adm2Layer)});
+function renderCurrent(data,name,lat,lon){
+ const c=data.current;$('place').textContent=name;$('temp').textContent=Math.round(c.temperature_2m)+'°C';$('condition').textContent=weatherDescription(c.weather_code);$('weatherIcon').textContent=weatherEmoji(c.weather_code);
+ $('feels').textContent=Math.round(c.apparent_temperature)+'°';$('wind').textContent=Math.round(c.wind_speed_10m)+' km/h';$('direction').textContent=compass(c.wind_direction_10m)+' direction';
+ $('humidity').textContent=c.relative_humidity_2m+'%';$('rain').textContent=(Number(c.precipitation)||0).toFixed(1)+' mm';$('pressure').textContent=Math.round(c.pressure_msl)+' hPa';$('cloud').textContent=c.cloud_cover+'%';
+ $('directionDetail').textContent=compass(c.wind_direction_10m)+' · '+Math.round(c.wind_direction_10m)+'°';$('coords').textContent=lat.toFixed(2)+'°, '+lon.toFixed(2)+'°';
+ if(data.daily&&Array.isArray(data.daily.time))$('forecast').innerHTML=data.daily.time.map((day,index)=>'<div class="forecast-day"><div class="forecast-name">'+new Date(day+'T12:00:00').toLocaleDateString('en',{weekday:'short'})+'</div><div class="forecast-icon">'+weatherEmoji(data.daily.weather_code[index])+'</div><div class="forecast-range">'+Math.round(data.daily.temperature_2m_max[index])+'° / '+Math.round(data.daily.temperature_2m_min[index])+'°</div><div class="forecast-rain">'+(data.daily.precipitation_probability_max?data.daily.precipitation_probability_max[index]+'% rain':'')+'</div></div>').join('');
 }
 async function loadWeather(lat,lon,name){
-  $('maplabel').textContent=name+' · Weather view';if(marker)marker.remove();marker=L.marker([lat,lon]).addTo(map).bindPopup(name).openPopup();setStatus('Fetching current weather and 5-day forecast for '+name+'…');
-  try{const res=await fetch(weatherUrl(lat,lon));if(!res.ok)throw Error('Weather service returned '+res.status);const data=await res.json();currentCard(data,name);$('updated').textContent='Location updated · '+new Date(data.current.time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});setStatus('Open-Meteo model data · '+data.current.time+' · '+lat.toFixed(3)+', '+lon.toFixed(3)+'. Not a direct local weather-station reading.')}
-  catch(e){setStatus('Could not load weather: '+e.message+'. Check your internet connection.')}
+ const request=++weatherRequest;if(marker)marker.remove();marker=L.circleMarker([lat,lon],{radius:7,color:'#fff',weight:2,fillColor:'#087da7',fillOpacity:1}).addTo(map).bindPopup('<strong>'+name.replace(/[<>&"]/g,'')+'</strong>').openPopup();
+ setStatus('Loading current conditions and five-day forecast for '+name+'…');
+ try{
+  const response=await fetch(weatherUrl(lat,lon));if(!response.ok)throw Error('Weather service returned '+response.status);
+  const data=await response.json();if(request!==weatherRequest)return;
+  renderCurrent(data,name,lat,lon);$('updated').textContent='Location updated · '+new Date(data.current.time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  $('maplabel').textContent=name.toUpperCase()+' • LOCAL WEATHER';
+  setStatus('Open-Meteo model update: '+data.current.time.replace('T',' ')+'. Conditions are model estimates and may differ from a nearby station.');
+ }catch(error){if(request===weatherRequest)setStatus('Could not load local weather: '+error.message+'. Check your connection and try again.')}
 }
 async function searchPlace(){
-  const query=$('search').value.trim();if(!query)return;
-  setStatus('Searching Pakistan locations…');
-  try{
-    const res=await fetch('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(query)+'&count=10&language=en&format=json&countryCode=PK'),data=await res.json();
-    if(!data.results||!data.results.length)throw Error('No matching Pakistan location found');
-    const p=data.results.find(x=>x.country_code==='PK')||data.results[0],name=[p.name,p.admin1,'Pakistan'].filter(Boolean).join(', ');
-    map.setView([p.latitude,p.longitude],8);loadWeather(p.latitude,p.longitude,name);
-  }catch(e){setStatus(e.message)}
+ const query=$('search').value.trim();if(!query)return;setStatus('Searching Pakistan locations…');
+ try{
+  const response=await fetch('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(query)+'&count=10&language=en&format=json&countryCode=PK');if(!response.ok)throw Error('Place search service unavailable');
+  const data=await response.json();if(!data.results||!data.results.length)throw Error('No matching Pakistan city or district found');
+  const p=data.results.find(result=>result.country_code==='PK')||data.results[0],name=[p.name,p.admin1,'Pakistan'].filter(Boolean).join(', ');
+  map.setView([p.latitude,p.longitude],8);loadWeather(p.latitude,p.longitude,name);
+ }catch(error){setStatus(error.message)}
 }
-$('searchBtn').addEventListener('click',searchPlace);$('search').addEventListener('keydown',e=>{if(e.key==='Enter')searchPlace()});
-map.on('click',e=>loadWeather(e.latlng.lat,e.latlng.lng,e.latlng.lat.toFixed(3)+', '+e.latlng.lng.toFixed(3)));
+$('searchForm').addEventListener('submit',event=>{event.preventDefault();searchPlace()});
 $('locate').addEventListener('click',()=>{
-  if(!navigator.geolocation){setStatus('Location is not supported by this browser.');return}
-  navigator.geolocation.getCurrentPosition(p=>{map.setView([p.coords.latitude,p.coords.longitude],9);loadWeather(p.coords.latitude,p.coords.longitude,'My location')},()=>setStatus('Location permission denied or unavailable.'),{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
+ if(!navigator.geolocation){setStatus('Location is not supported by this browser.');return}
+ setStatus('Finding your location…');
+ navigator.geolocation.getCurrentPosition(position=>{const lat=position.coords.latitude,lon=position.coords.longitude;map.setView([lat,lon],8);loadWeather(lat,lon,'My location')},()=>setStatus('Location permission was denied or your position is unavailable.'),{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
 });
 $('refreshGrid').addEventListener('click',()=>loadGrid(true));
+map.on('click',event=>loadWeather(event.latlng.lat,event.latlng.lng,event.latlng.lat.toFixed(3)+', '+event.latlng.lng.toFixed(3)));
 map.on('moveend zoomend resize',()=>{if(canvas){renderField();if(selectedLayer==='wind')startAnimation()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAnimation();else if(selectedLayer==='wind'&&grid.length)startAnimation()});
-window.addEventListener('resize',()=>{if(canvas)renderField()});
+window.addEventListener('resize',()=>{if(canvas){renderField();if(selectedLayer==='wind')startAnimation()}});
 async function boot(){
-  setStatus('Loading Pakistan province and district boundaries…');
-  await loadBoundaries();
-  await loadGrid(false);
-  loadWeather(33.6844,73.0479,'Islamabad, Pakistan');
-  if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.info('Service worker:',e)));
+ setStatus('Loading Pakistan boundaries and weather model…');
+ await loadBoundaries();await loadGrid(false);loadWeather(33.6844,73.0479,'Islamabad, Pakistan');
+ if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(error=>console.info('Service worker:',error)));
 }
 boot();
 </script>
