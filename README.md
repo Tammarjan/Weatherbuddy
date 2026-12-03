@@ -1,49 +1,43 @@
 # Weatherbuddy
 
-Pakistan-focused weather map PWA with an interactive Leaflet map, district boundaries, current location details and a five-day forecast.
+A Pakistan-focused, installable weather-map PWA with interactive location lookup, province and district boundaries, model-based weather visualizations, and a five-day local forecast.
 
-## Current features
+## Features
 
-- Responsive dark map centered on Pakistan.
-- **Animated wind field:** particles move according to sampled 10 m wind speed and direction.
-- **Weather fields:** temperature, precipitation, relative humidity, mean sea-level pressure and cloud cover.
-- **Pakistan-wide sampling:** a 9 × 8 coordinate grid (72 locations) is requested in one Open-Meteo multi-location API request.
-- **Province boundaries:** geoBoundaries ADM1 GeoJSON is used to outline and clip the weather visualization to Pakistan.
-- **District boundaries:** optional ADM2 boundary layer; tap a district to load weather for its center.
-- Search Pakistan cities and districts, tap the map to inspect a location, or use browser geolocation.
-- Current conditions and a five-day daily forecast for the selected location.
-- PWA manifest with an SVG app icon, versioned service-worker shell caching and a ten-minute local cache for the sampled weather grid.
+- Mobile-first responsive dashboard with current conditions and a five-day forecast.
+- Interactive Pakistan map with city search, device geolocation, and tap-to-inspect weather.
+- Animated 10 m wind-flow illustration based on sampled model vectors.
+- Interpolated map layers for temperature, precipitation, relative humidity, sea-level pressure, and cloud cover.
+- Province boundaries and optional district boundaries from geoBoundaries.
+- Pakistan-wide weather sampling from a 9 × 8 grid (72 coordinate points) using one Open-Meteo multi-location request.
+- PWA manifest, app icon, versioned service-worker shell caching, and a ten-minute cache for sampled weather data.
 
-## Weather visualization and interpretation
+## Data interpretation
 
-The scalar weather layers are spatial visualizations of sampled model values. The app blends the 72 sample points into a continuous-looking color field; it is not a radar image, satellite observation or a high-resolution official warning product.
+Weather values come from Open-Meteo forecast models. The 72 grid points are interpolated into a continuous-looking map field; this is a visualization of model output, not a radar image, satellite observation, or direct weather-station reading for every district. Wind particles illustrate sampled model wind vectors and are not a physical atmospheric simulation. Forecasts may differ from local station observations.
 
-Wind particles use the nearest sampled grid vector to determine their direction and speed. Their movement is an illustrative animation of the model wind field, not a physical atmospheric simulation.
+## Data sources and map attribution
 
-Open-Meteo supplies model-based weather values. They are not direct observations from every district weather station, and the displayed conditions can differ from local station readings.
+- [Open-Meteo Forecast API](https://open-meteo.com/en/docs) — current conditions, daily forecast, and multi-coordinate requests.
+- [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api) — Pakistan city and place search.
+- [geoBoundaries API](https://www.geoboundaries.org/api) — Pakistan ADM1 and ADM2 GeoJSON boundaries.
+- [Leaflet](https://leafletjs.com/) — interactive map library.
+- [OpenStreetMap](https://www.openstreetmap.org/copyright) — standard raster tiles and visible map attribution.
 
-## Data sources
+The map uses the official tile.openstreetmap.org raster endpoint. It requests tiles for the current interactive viewport only; it does not prefetch or offer offline map downloads. See the [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/).
 
-- [Open-Meteo Forecast API](https://open-meteo.com/en/docs) — current conditions, daily forecast and multiple-coordinate requests.
-- [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api) — Pakistan place search.
-- [geoBoundaries API](https://www.geoboundaries.org/api) — Pakistan ADM1 and ADM2 GeoJSON boundaries (the current API metadata identifies the supplied Pakistan layers as representing 2019).
-- [Leaflet](https://leafletjs.com/) — interactive map.
-- [CARTO basemaps](https://carto.com/basemaps/) and OpenStreetMap contributors — background map tiles.
+The previous CARTO raster endpoint displayed an API-key-required watermark after CARTO introduced mandatory keys for its basemaps. Weatherbuddy no longer depends on CARTO tiles.
 
-## Run and PWA notes
+## Deploy to GitHub Pages
 
-The repository includes a GitHub Actions workflow at `.github/workflows/deploy.yml` for GitHub Pages. One-time repository setup is required: open **Settings → Pages**, then set **Build and deployment → Source** to **GitHub Actions**. After that, merging to `main` publishes the PWA at `https://tammarjan.github.io/Weatherbuddy/`; the workflow can also be run manually from the Actions tab.
+The repository includes a GitHub Actions deployment workflow. In the repository, open Settings → Pages and set Build and deployment → Source to GitHub Actions. The workflow deploys the repository root after pushes to main.
 
-For local testing, serve the repository over HTTPS or a local web server; service workers do not run from a `file://` URL. The map tiles, Open-Meteo weather and geocoding endpoints, and geoBoundaries data all require an internet connection. The service worker caches the app shell, not a complete offline copy of the live map or weather services.
+Expected URL: https://tammarjan.github.io/Weatherbuddy/
+
+## Offline behavior
+
+The service worker caches the app shell for a basic offline launch. Weather APIs, geocoding, boundary downloads, Leaflet assets, and live map tiles require an internet connection. Standard OpenStreetMap tiles are not cached for offline map use.
 
 ## Validation
 
-GitHub Actions checks the inline JavaScript syntax and PWA manifest JSON when changes are pushed or a pull request is opened.
-
-## Planned improvements
-
-1. Improve weather-grid resolution while keeping API usage and mobile performance reasonable.
-2. Add district-level selection/search polish and local weather summaries.
-3. Add time-step playback for hourly weather fields.
-4. Add clearer data timestamps, model attribution and quality checks.
-5. Add automated tests for geographic clipping and wind-vector calculations.
+GitHub Actions validates the inline JavaScript syntax and PWA manifest JSON on pushes and pull requests.
