@@ -403,9 +403,9 @@ map.on('moveend zoomend resize',()=>{if(canvas){renderField();if(selectedLayer==
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAnimation();else if(selectedLayer==='wind'&&grid.length)startAnimation()});
 window.addEventListener('resize',()=>{if(canvas){renderField();if(selectedLayer==='wind')startAnimation()}});
 async function boot(){
+ if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(error=>console.info('Service worker:',error));
  setStatus('Loading Pakistan boundaries and weather model…');
  await loadBoundaries();await loadGrid(false);loadWeather(33.6844,73.0479,'Islamabad, Pakistan');
- if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(error=>console.info('Service worker:',error)));
 }
 boot();
 </script>
