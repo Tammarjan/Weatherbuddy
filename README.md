@@ -12,7 +12,7 @@ Pakistan-focused weather map PWA with an interactive Leaflet map, district bound
 - **District boundaries:** optional ADM2 boundary layer; tap a district to load weather for its center.
 - Search Pakistan cities and districts, tap the map to inspect a location, or use browser geolocation.
 - Current conditions and a five-day daily forecast for the selected location.
-- PWA manifest, service-worker shell caching and a ten-minute local cache for the sampled weather grid.
+- PWA manifest with an SVG app icon, versioned service-worker shell caching and a ten-minute local cache for the sampled weather grid.
 
 ## Weather visualization and interpretation
 
