@@ -68,6 +68,18 @@ h1{font-size:clamp(22px,3vw,30px);letter-spacing:-.8px;margin:0;font-weight:800}
 .legend-scale{font-size:10px;color:#d8e8f2}
 .legend-note{font-size:10px;color:#9db5c7;margin-top:4px}
 .leaflet-container{font:12px system-ui,-apple-system,"Segoe UI",sans-serif}
+.leaflet-tile-pane{filter:brightness(.34) saturate(.45) hue-rotate(155deg) contrast(1.12)}
+.wind-controls{padding:0 16px 11px;border-bottom:1px solid #1e3b50}
+.wind-control-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.wind-control-label{font-size:11px;color:#9db5c7;font-weight:750;text-transform:uppercase;letter-spacing:.08em}
+.wind-levels{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.wind-levels::-webkit-scrollbar{display:none}
+.wind-level-btn{min-height:38px;padding:7px 12px;border-radius:10px;border:1px solid #2b4b60;background:#0d2436;color:#c3d8e6;font-size:12px;font-weight:750;white-space:nowrap}
+.wind-level-btn.active{background:#174f66;border-color:#48bdd0;color:#f2ffff;box-shadow:inset 0 0 0 1px #48bdd044}
+.analysis-overlays{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:9px}
+.analysis-toggle{display:flex;align-items:center;gap:7px;color:#b6cbd8;font-size:11px}
+.analysis-toggle input{width:16px;height:16px;accent-color:#4bd6cb}
+.wind-controls[hidden]{display:none!important}
 .leaflet-control-attribution{font-size:10px!important;background:#f6fbfccc!important}
 .leaflet-control-attribution a{color:#176083!important}
 .leaflet-bar a{color:#12364a!important}
@@ -148,9 +160,23 @@ h1{font-size:clamp(22px,3vw,30px);letter-spacing:-.8px;margin:0;font-weight:800}
    <div class="live-pill"><span class="live-dot"></span> MODEL DATA</div>
   </div>
   <div class="map-tools">
+   <div class="wind-controls" id="windControls">
+    <div class="wind-control-top"><span class="wind-control-label">Atmospheric wind level</span><span class="map-caption" id="windValidTime">GFS model • loading…</span></div>
+    <div class="wind-levels" id="windLevels">
+     <button class="wind-level-btn" data-wind-level="10m" type="button">Surface</button>
+     <button class="wind-level-btn active" data-wind-level="850hPa" type="button">850 hPa</button>
+     <button class="wind-level-btn" data-wind-level="700hPa" type="button">700 hPa</button>
+     <button class="wind-level-btn" data-wind-level="500hPa" type="button">500 hPa</button>
+     <button class="wind-level-btn" data-wind-level="250hPa" type="button">250 hPa</button>
+    </div>
+    <div class="analysis-overlays">
+     <label class="analysis-toggle"><input type="checkbox" id="convergenceToggle" checked> 850 hPa convergence / divergence</label>
+     <label class="analysis-toggle"><input type="checkbox" id="heightToggle" checked> 500 hPa height contours (trough pattern)</label>
+    </div>
+   </div>
    <div class="layer-scroll" id="layerControls" role="group" aria-label="Weather map layer">
-    <button class="layer-btn" data-layer="wind" type="button">🌬 Wind</button>
-    <button class="layer-btn active" data-layer="temp" type="button">🌡 Temperature</button>
+    <button class="layer-btn active" data-layer="wind" type="button">🌬 Wind field</button>
+    <button class="layer-btn" data-layer="temp" type="button">🌡 Temperature</button>
     <button class="layer-btn" data-layer="rain" type="button">🌧 Rain</button>
     <button class="layer-btn" data-layer="humidity" type="button">💧 Humidity</button>
     <button class="layer-btn" data-layer="pressure" type="button">◉ Pressure</button>
@@ -162,10 +188,10 @@ h1{font-size:clamp(22px,3vw,30px);letter-spacing:-.8px;margin:0;font-weight:800}
    <div id="map" aria-label="Interactive weather map of Pakistan"></div>
    <div class="map-label" id="maplabel">PAKISTAN • WEATHER FIELD</div>
    <div class="legend">
-    <div class="legend-title" id="legendTitle">Temperature · °C</div>
-    <div class="legend-gradient" id="legendGradient" style="background:linear-gradient(90deg,#2859b4,#239dd3,#4dc79f,#f8cd52,#da4236)"></div>
-    <div class="legend-scale" id="legendScale">−5° · 10° · 25° · 40°+</div>
-    <div class="legend-note" id="legendNote">Interpolated from 72 model points</div>
+    <div class="legend-title" id="legendTitle">Wind speed · km/h</div>
+    <div class="legend-gradient" id="legendGradient" style="background:linear-gradient(90deg,#28278b,#2876db,#26c5c8,#57d56e,#f3dc53,#f39a3c,#e84b4b)"></div>
+    <div class="legend-scale" id="legendScale">Calm → Strong</div>
+    <div class="legend-note" id="legendNote">GFS wind flow • 850 hPa</div>
    </div>
   </div>
  </section>
@@ -201,7 +227,7 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
  attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
  minZoom:3,maxZoom:19,updateWhenIdle:true,keepBuffer:2
 }).addTo(map);
-map.setMaxBounds([[20.0,56.0],[41.0,82.5]]);
+map.setMaxBounds([[10.0,48.0],[45.0,88.0]]);
 map.createPane('weatherPane');map.getPane('weatherPane').style.zIndex=410;map.getPane('weatherPane').style.pointerEvents='none';
 map.createPane('districtPane');map.getPane('districtPane').style.zIndex=430;
 map.createPane('provincePane');map.getPane('provincePane').style.zIndex=440;
@@ -233,7 +259,7 @@ async function loadBoundaries(){
   adm1Data=await loadBoundary(1);
   adm1Layer=L.geoJSON(adm1Data,{pane:'provincePane',style:{color:'#087c9b',weight:1.7,opacity:.95,fillColor:'#44c5d7',fillOpacity:.045},onEachFeature:(f,l)=>l.bindTooltip(featureName(f),{sticky:true})}).addTo(map);
   const bounds=adm1Layer.getBounds();
-  if(bounds.isValid()){map.fitBounds(bounds,{padding:[24,24],maxZoom:5});setTimeout(()=>map.invalidateSize(),80)}
+  if(bounds.isValid()){map.fitBounds([[14,52],[42,84]],{padding:[18,18],maxZoom:4});setTimeout(()=>map.invalidateSize(),100)}
   $('maplabel').textContent='PAKISTAN • PROVINCES LOADED';
  }catch(error){console.warn('Province boundaries unavailable:',error);setStatus('The base map is available, but province outlines could not be loaded.')}
  loadBoundary(2).then(data=>{
