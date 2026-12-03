@@ -35,5 +35,18 @@ jobs:
           PY
           node --check /tmp/weatherbuddy-app.js
 
-      - name: Validate PWA manifest
-        run: python -m json.tool manifest.webmanifest > /dev/null
+      - name: Validate PWA manifest and icon assets
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          manifest = json.loads(Path("manifest.webmanifest").read_text(encoding="utf-8"))
+          icons = manifest.get("icons", [])
+          if not icons:
+              raise SystemExit("PWA manifest has no app icons")
+          for icon in icons:
+              if not Path(icon["src"]).is_file():
+                  raise SystemExit(f"Missing PWA icon: {icon['src']}")
+          print("Manifest and icon assets are valid.")
+          PY
