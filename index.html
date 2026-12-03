@@ -298,7 +298,7 @@ function makeGridLocations(){
 }
 async function loadGrid(force){
  const cacheKey='weatherbuddy-grid-v3';
- if(!force){try{const cached=JSON.parse(localStorage.getItem(cacheKey)||'null');if(cached&&Date.now()-cached.savedAt<10*60*1000&&Array.isArray(cached.points)&&cached.points.length>20){grid=cached.points;$('updated').textContent='Grid cached · '+new Date(cached.savedAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});$('legendNote').textContent='72 model sample points';renderField();if(selectedLayer==='wind')startAnimation();return}}catch(error){}}
+ if(!force){try{const cached=JSON.parse(localStorage.getItem(cacheKey)||'null');if(cached&&Date.now()-cached.savedAt<10*60*1000&&Array.isArray(cached.points)&&cached.points.length>20){grid=cached.points;if(selectedLayer!=='wind'){$('updated').textContent='Local grid cached · '+new Date(cached.savedAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});$('legendNote').textContent=grid.length+' model points'}renderField();return}}catch(error){}}
  if(selectedLayer!=='wind'){$('updated').textContent='Updating Pakistan weather grid…';setStatus('Updating local weather fields…')}
  const locations=makeGridLocations(),latitudes=locations.map(p=>p.lat.toFixed(3)).join(','),longitudes=locations.map(p=>p.lon.toFixed(3)).join(',');
  const url='https://api.open-meteo.com/v1/forecast?latitude='+latitudes+'&longitude='+longitudes+'&current=temperature_2m,relative_humidity_2m,precipitation,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m&timezone=Asia%2FKarachi';
@@ -311,7 +311,7 @@ async function loadGrid(force){
   try{localStorage.setItem(cacheKey,JSON.stringify({savedAt:Date.now(),points:grid}))}catch(error){}
   if(selectedLayer!=='wind'){$('updated').textContent='Local weather grid updated · '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});$('legendNote').textContent='Model field · '+grid.length+' points';setStatus('Local weather fields updated from '+grid.length+' model sample points.')}
   renderField();
- }catch(error){console.error(error);$('updated').textContent='Weather grid unavailable';setStatus('Pakistan-wide weather layer could not load: '+error.message+'. Location weather may still work; press Refresh to retry.')}
+ }catch(error){console.error(error);if(selectedLayer!=='wind'){$('updated').textContent='Local weather grid unavailable';setStatus('Local weather grid could not load: '+error.message+'.') }}
 }
 function makeWindLocations(){
  const points=[];
