@@ -231,7 +231,7 @@ map.setMaxBounds([[10.0,48.0],[45.0,88.0]]);
 map.createPane('weatherPane');map.getPane('weatherPane').style.zIndex=410;map.getPane('weatherPane').style.pointerEvents='none';
 map.createPane('districtPane');map.getPane('districtPane').style.zIndex=430;
 map.createPane('provincePane');map.getPane('provincePane').style.zIndex=440;
-let marker=null,adm1Data=null,adm1Layer=null,adm2Layer=null,grid=[],selectedLayer='wind',particles=[],animationId=0,lastFrame=0,canvas=null,ctx=null,canvasOrigin=L.point(0,0),fieldBuffer=null;
+let marker=null,adm1Data=null,adm1Layer=null,adm2Layer=null,grid=[],selectedLayer='wind',particles=[],animationId=0,lastFrame=0,canvas=null,ctx=null,canvasOrigin=L.point(0,0),particleCanvas=null,particleCtx=null,fieldBuffer=null;
 const WIND_DOMAIN={south:14,north:42,west:52,east:84,rows:25,cols:29};
 const WIND_LEVELS={
  '10m':{label:'Surface · 10 m',speed:'wind_speed_10m',direction:'wind_direction_10m'},
@@ -424,6 +424,17 @@ function setupCanvas(){
  canvas.style.width=size.x+'px';canvas.style.height=size.y+'px';if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;fieldBuffer=null}
  ctx.setTransform(dpr,0,0,dpr,0,0);canvasOrigin=map.containerPointToLayerPoint([0,0]);L.DomUtil.setPosition(canvas,canvasOrigin);
 }
+function setupParticleCanvas(){
+ if(!particleCanvas){
+  particleCanvas=L.DomUtil.create('canvas','wind-particle-canvas');particleCanvas.style.pointerEvents='none';
+  map.getPane('weatherPane').appendChild(particleCanvas);particleCtx=particleCanvas.getContext('2d',{alpha:true});
+ }
+ const size=map.getSize(),dpr=Math.min(window.devicePixelRatio||1,2),w=Math.round(size.x*dpr),h=Math.round(size.y*dpr);
+ particleCanvas.style.width=size.x+'px';particleCanvas.style.height=size.y+'px';
+ if(particleCanvas.width!==w||particleCanvas.height!==h){particleCanvas.width=w;particleCanvas.height=h}
+ particleCtx.setTransform(dpr,0,0,dpr,0,0);
+ L.DomUtil.setPosition(particleCanvas,map.containerPointToLayerPoint([0,0]));
+}
 function localPoint(lat,lon){return map.latLngToLayerPoint([lat,lon]).subtract(canvasOrigin)}
 function applyPakistanClip(){
  if(!adm1Data||!adm1Data.features)return false;
@@ -578,7 +589,10 @@ function randomWindParticle(){
   life:65+Math.random()*125
  };
 }
-function stopAnimation(){if(animationId)cancelAnimationFrame(animationId);animationId=0}
+function stopAnimation(){
+ if(animationId)cancelAnimationFrame(animationId);animationId=0;
+ if(particleCtx&&particleCanvas)particleCtx.clearRect(0,0,map.getSize().x,map.getSize().y);
+}
 function advanceWind(point,vector,seconds){
  const scale=3300,metersEast=vector.u*seconds*scale,metersNorth=vector.v*seconds*scale;
  return {
@@ -592,24 +606,24 @@ function startAnimation(){
   const count=Math.max(1000,Math.min(2600,Math.round(map.getSize().x*3.4)));
   particles=Array.from({length:count},randomWindParticle);
  }
- renderField();lastFrame=0;animationId=requestAnimationFrame(animateWind);
+ renderField();setupParticleCanvas();lastFrame=0;animationId=requestAnimationFrame(animateWind);
 }
 function animateWind(time){
  if(selectedLayer!=='wind'||!windFieldReady){stopAnimation();return}
- const dt=Math.min(.045,Math.max(.012,(time-(lastFrame||time-33))/1000));lastFrame=time;setupCanvas();
- ctx.save();ctx.globalCompositeOperation='destination-in';ctx.fillStyle='rgba(0,0,0,.91)';ctx.fillRect(0,0,map.getSize().x,map.getSize().y);ctx.restore();
- ctx.save();ctx.lineCap='round';ctx.lineWidth=1.55;ctx.shadowBlur=1.8;ctx.shadowColor='rgba(125,220,242,.45)';
+ const dt=Math.min(.045,Math.max(.012,(time-(lastFrame||time-33))/1000));lastFrame=time;setupParticleCanvas();
+ particleCtx.save();particleCtx.globalCompositeOperation='destination-in';particleCtx.fillStyle='rgba(0,0,0,.91)';particleCtx.fillRect(0,0,map.getSize().x,map.getSize().y);particleCtx.restore();
+ particleCtx.save();particleCtx.lineCap='round';particleCtx.lineWidth=1.55;particleCtx.shadowBlur=1.8;particleCtx.shadowColor='rgba(125,220,242,.45)';
  particles.forEach(p=>{
   const first=windAt(p.lat,p.lon,activeWindLevel);
   if(!first){Object.assign(p,randomWindParticle());return}
   const middle=advanceWind(p,first,dt*.5),midWind=windAt(middle.lat,middle.lon,activeWindLevel);
   if(!midWind){Object.assign(p,randomWindParticle());return}
   const next=advanceWind(p,midWind,dt),a=localPoint(p.lat,p.lon),b=localPoint(next.lat,next.lon);
-  ctx.strokeStyle=windColor(midWind.speedKmh);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+  particleCtx.strokeStyle=windColor(midWind.speedKmh);particleCtx.beginPath();particleCtx.moveTo(a.x,a.y);particleCtx.lineTo(b.x,b.y);particleCtx.stroke();
   p.lat=next.lat;p.lon=next.lon;p.life-=1;
   if(p.life<=0||p.lat<WIND_DOMAIN.south||p.lat>WIND_DOMAIN.north||p.lon<WIND_DOMAIN.west||p.lon>WIND_DOMAIN.east)Object.assign(p,randomWindParticle());
  });
- ctx.restore();animationId=requestAnimationFrame(animateWind);
+ particleCtx.restore();animationId=requestAnimationFrame(animateWind);
 }
 function selectLayer(layer){
  selectedLayer=layer;document.querySelectorAll('.layer-btn').forEach(button=>button.classList.toggle('active',button.dataset.layer===layer));
