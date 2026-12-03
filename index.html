@@ -316,6 +316,97 @@ async function loadGrid(force){
   setStatus('Weather field updated from '+grid.length+' model sample points. Values are forecast-model estimates, not direct readings from every district station.');
  }catch(error){console.error(error);$('updated').textContent='Weather grid unavailable';setStatus('Pakistan-wide weather layer could not load: '+error.message+'. Location weather may still work; press Refresh to retry.')}
 }
+function makeWindLocations(){
+ const points=[];
+ for(let row=0;row<WIND_DOMAIN.rows;row++)for(let col=0;col<WIND_DOMAIN.cols;col++){
+  points.push({
+   lat:WIND_DOMAIN.south+(WIND_DOMAIN.north-WIND_DOMAIN.south)*row/(WIND_DOMAIN.rows-1),
+   lon:WIND_DOMAIN.west+(WIND_DOMAIN.east-WIND_DOMAIN.west)*col/(WIND_DOMAIN.cols-1)
+  });
+ }
+ return points;
+}
+function chooseWindTime(times){
+ const now=Date.now();let best=0,delta=Infinity;
+ times.forEach((value,index)=>{const stamp=Date.parse(value.endsWith('Z')?value:value+'Z'),diff=Math.abs(stamp-now);if(Number.isFinite(diff)&&diff<delta){delta=diff;best=index}});
+ return best;
+}
+function windVector(speedKmh,direction){
+ if(!Number.isFinite(speedKmh)||!Number.isFinite(direction))return null;
+ const radians=direction*Math.PI/180,speedMs=speedKmh/3.6;
+ return {u:-speedMs*Math.sin(radians),v:-speedMs*Math.cos(radians),speedKmh,direction};
+}
+async function loadWindField(force){
+ if(windLoadPromise)return windLoadPromise;
+ const cacheKey='weatherbuddy-gfs-pressure-wind-v1';
+ if(!force){
+  try{
+   const cached=JSON.parse(localStorage.getItem(cacheKey)||'null');
+   if(cached&&Date.now()-cached.savedAt<20*60*1000&&Array.isArray(cached.points)&&cached.points.length===WIND_DOMAIN.rows*WIND_DOMAIN.cols){
+    windField=cached.points;windValidTime=cached.validTime||'';windFieldReady=true;particles=[];
+    $('windValidTime').textContent='GFS valid · '+(windValidTime||'latest run');
+    $('updated').textContent='GFS wind grid cached · '+new Date(cached.savedAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    updateWindLegend();renderField();if(selectedLayer==='wind')startAnimation();
+    return;
+   }
+  }catch(error){}
+ }
+ $('windValidTime').textContent='Downloading GFS wind grid…';
+ $('updated').textContent='Loading GFS pressure-level winds…';
+ setStatus('Downloading NOAA GFS wind vectors for five atmospheric levels across Pakistan and nearby regions…');
+ windLoadPromise=(async()=>{
+  const locations=makeWindLocations(),batchSize=90,batches=[];
+  for(let i=0;i<locations.length;i+=batchSize)batches.push(locations.slice(i,i+batchSize));
+  const packetsByBatch=await Promise.all(batches.map(async batch=>{
+   const params=new URLSearchParams({
+    latitude:batch.map(point=>point.lat.toFixed(3)).join(','),
+    longitude:batch.map(point=>point.lon.toFixed(3)).join(','),
+    hourly:WIND_VARIABLES.join(','),
+    past_hours:'1',
+    forecast_hours:'1',
+    timezone:'UTC'
+   });
+   const response=await fetch('https://api.open-meteo.com/v1/gfs?'+params.toString());
+   if(!response.ok)throw Error('GFS API returned '+response.status);
+   const payload=await response.json(),items=Array.isArray(payload)?payload:[payload];
+   if(items.length!==batch.length)throw Error('GFS returned '+items.length+' grid cells; expected '+batch.length);
+   return items;
+  }));
+  const first=packetsByBatch[0][0],times=first&&first.hourly&&first.hourly.time;
+  if(!Array.isArray(times)||!times.length)throw Error('GFS response did not contain hourly wind data');
+  const timeIndex=chooseWindTime(times),validTime=times[timeIndex];
+  const points=[];
+  packetsByBatch.forEach((items,batchIndex)=>items.forEach((item,itemIndex)=>{
+   const point=locations[batches.slice(0,batchIndex).reduce((sum,batch)=>sum+batch.length,0)+itemIndex];
+   const hourly=item.hourly||{},layers={};
+   Object.entries(WIND_LEVELS).forEach(([level,definition])=>{
+    const speed=Number(hourly[definition.speed]&&hourly[definition.speed][timeIndex]);
+    const direction=Number(hourly[definition.direction]&&hourly[definition.direction][timeIndex]);
+    layers[level]=windVector(speed,direction);
+   });
+   points.push({
+    lat:point.lat,lon:point.lon,layers,
+    z500:Number(hourly.geopotential_height_500hPa&&hourly.geopotential_height_500hPa[timeIndex]),
+    omega850:Number(hourly.vertical_velocity_850hPa&&hourly.vertical_velocity_850hPa[timeIndex]),
+    convergence:null
+   });
+  }));
+  if(points.length!==locations.length)throw Error('GFS wind grid is incomplete');
+  windField=points;windValidTime=validTime;windFieldReady=true;particles=[];
+  computeWindConvergence();
+  try{localStorage.setItem(cacheKey,JSON.stringify({savedAt:Date.now(),validTime:windValidTime,points:windField}))}catch(error){}
+  $('windValidTime').textContent='GFS valid · '+new Date(windValidTime+'Z').toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Karachi'})+' PKT';
+  $('updated').textContent='GFS analysis grid · '+points.length+' points';
+  $('maplabel').textContent='GFS WIND FIELD • PAKISTAN REGION';
+  updateWindLegend();renderField();if(selectedLayer==='wind')startAnimation();
+  setStatus('GFS pressure-level wind grid loaded ('+points.length+' points). Streamlines show model wind vectors; convergence is calculated from 850 hPa horizontal wind divergence.');
+ })();
+ try{await windLoadPromise}catch(error){
+  console.error('GFS wind field:',error);windFieldReady=false;$('windValidTime').textContent='GFS wind data unavailable';$('updated').textContent='GFS wind grid unavailable';
+  setStatus('Could not load the GFS pressure-level wind grid: '+error.message+'. The local forecast remains available. Press Refresh to retry.');
+ }finally{windLoadPromise=null}
+}
+
 const scales={
  temp:{title:'Temperature · °C',min:-5,max:45,stops:[[0,40,89,180],[.28,35,157,211],[.52,77,199,163],[.74,248,205,82],[1,218,66,54]],scale:'−5°  ·  10°  ·  25°  ·  40°+'},
  rain:{title:'Precipitation · mm',min:0,max:15,stops:[[0,32,65,126],[.2,34,139,209],[.48,54,202,201],[.73,249,219,99],[1,232,91,68]],scale:'0  ·  3  ·  7  ·  11  ·  15+'},
