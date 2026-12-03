@@ -26,13 +26,15 @@ Open-Meteo supplies model-based weather values. They are not direct observations
 
 - [Open-Meteo Forecast API](https://open-meteo.com/en/docs) — current conditions, daily forecast and multiple-coordinate requests.
 - [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api) — Pakistan place search.
-- [geoBoundaries API](https://www.geoboundaries.org/api) — Pakistan ADM1 and ADM2 GeoJSON boundaries.
+- [geoBoundaries API](https://www.geoboundaries.org/api) — Pakistan ADM1 and ADM2 GeoJSON boundaries (the current API metadata identifies the supplied Pakistan layers as representing 2019).
 - [Leaflet](https://leafletjs.com/) — interactive map.
 - [CARTO basemaps](https://carto.com/basemaps/) and OpenStreetMap contributors — background map tiles.
 
 ## Run and PWA notes
 
-Serve the repository over HTTPS or a local web server; service workers do not run from a `file://` URL. The map tiles, Open-Meteo weather and geocoding endpoints, and geoBoundaries data all require an internet connection. The service worker caches the app shell, not a complete offline copy of the live map or weather services.
+The repository includes a GitHub Actions workflow at `.github/workflows/deploy.yml` for GitHub Pages. One-time repository setup is required: open **Settings → Pages**, then set **Build and deployment → Source** to **GitHub Actions**. After that, merging to `main` publishes the PWA at `https://tammarjan.github.io/Weatherbuddy/`; the workflow can also be run manually from the Actions tab.
+
+For local testing, serve the repository over HTTPS or a local web server; service workers do not run from a `file://` URL. The map tiles, Open-Meteo weather and geocoding endpoints, and geoBoundaries data all require an internet connection. The service worker caches the app shell, not a complete offline copy of the live map or weather services.
 
 ## Validation
 
