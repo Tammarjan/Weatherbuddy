@@ -87,8 +87,10 @@ function setStatus(s){$('sourceStatus').textContent=s}
 function geoBoundsUrl(level){return'https://www.geoboundaries.org/api/current/gbOpen/PAK/ADM'+level+'/'}
 async function loadBoundary(level){
   const response=await fetch(geoBoundsUrl(level));if(!response.ok)throw Error('geoBoundaries ADM'+level+' metadata unavailable');
-  const meta=await response.json();if(!meta.gjDownloadURL)throw Error('geoBoundaries ADM'+level+' GeoJSON URL missing');
-  const file=await fetch(meta.gjDownloadURL);if(!file.ok)throw Error('geoBoundaries ADM'+level+' download failed');
+  const meta=await response.json();
+  const geometryUrl=meta.simplifiedGeometryGeoJSON||meta.gjDownloadURL;
+  if(!geometryUrl)throw Error('geoBoundaries ADM'+level+' GeoJSON URL missing');
+  const file=await fetch(geometryUrl);if(!file.ok)throw Error('geoBoundaries ADM'+level+' download failed');
   return await file.json();
 }
 function featureName(feature){const p=feature.properties||{};return p.shapeName||p.shapeNameAlt||p.shapeISO||'Administrative area'}
