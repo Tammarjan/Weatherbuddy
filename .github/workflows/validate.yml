@@ -1,0 +1,52 @@
+name: Validate Weatherbuddy
+
+on:
+  push:
+    branches:
+      - main
+      - weather-map-foundation
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate inline JavaScript
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\b[^>]*>([\s\S]*?)</script>", html, flags=re.I)
+          inline = [script for script in scripts if script.strip()]
+          if len(inline) != 1:
+              raise SystemExit(f"Expected one inline app script, found {len(inline)}")
+          Path("/tmp/weatherbuddy-app.js").write_text(inline[0], encoding="utf-8")
+          print("Extracted inline app script.")
+          PY
+          node --check /tmp/weatherbuddy-app.js
+
+      - name: Validate PWA manifest and icon assets
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          manifest = json.loads(Path("manifest.webmanifest").read_text(encoding="utf-8"))
+          icons = manifest.get("icons", [])
+          if not icons:
+              raise SystemExit("PWA manifest has no app icons")
+          for icon in icons:
+              if not Path(icon["src"]).is_file():
+                  raise SystemExit(f"Missing PWA icon: {icon['src']}")
+          print("Manifest and icon assets are valid.")
+          PY
