@@ -380,14 +380,15 @@ async function loadWindField(force){
    const point=locations[batches.slice(0,batchIndex).reduce((sum,batch)=>sum+batch.length,0)+itemIndex];
    const hourly=item.hourly||{},layers={};
    Object.entries(WIND_LEVELS).forEach(([level,definition])=>{
-    const speed=Number(hourly[definition.speed]&&hourly[definition.speed][timeIndex]);
-    const direction=Number(hourly[definition.direction]&&hourly[definition.direction][timeIndex]);
+    const rawSpeed=hourly[definition.speed]&&hourly[definition.speed][timeIndex];
+    const rawDirection=hourly[definition.direction]&&hourly[definition.direction][timeIndex];
+    const speed=rawSpeed==null?NaN:Number(rawSpeed),direction=rawDirection==null?NaN:Number(rawDirection);
     layers[level]=windVector(speed,direction);
    });
    points.push({
     lat:point.lat,lon:point.lon,layers,
-    z500:Number(hourly.geopotential_height_500hPa&&hourly.geopotential_height_500hPa[timeIndex]),
-    omega850:Number(hourly.vertical_velocity_850hPa&&hourly.vertical_velocity_850hPa[timeIndex]),
+    z500:(hourly.geopotential_height_500hPa&&hourly.geopotential_height_500hPa[timeIndex])==null?NaN:Number(hourly.geopotential_height_500hPa[timeIndex]),
+    omega850:(hourly.vertical_velocity_850hPa&&hourly.vertical_velocity_850hPa[timeIndex])==null?NaN:Number(hourly.vertical_velocity_850hPa[timeIndex]),
     convergence:null
    });
   }));
