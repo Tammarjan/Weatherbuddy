@@ -231,8 +231,18 @@ map.setMaxBounds([[10.0,48.0],[45.0,88.0]]);
 map.createPane('weatherPane');map.getPane('weatherPane').style.zIndex=410;map.getPane('weatherPane').style.pointerEvents='none';
 map.createPane('districtPane');map.getPane('districtPane').style.zIndex=430;
 map.createPane('provincePane');map.getPane('provincePane').style.zIndex=440;
-let marker=null,adm1Data=null,adm1Layer=null,adm2Layer=null,grid=[],selectedLayer='temp',particles=[],animationId=0,lastFrame=0,canvas=null,ctx=null,canvasOrigin=L.point(0,0),fieldBuffer=null;
-let weatherRequest=0;
+let marker=null,adm1Data=null,adm1Layer=null,adm2Layer=null,grid=[],selectedLayer='wind',particles=[],animationId=0,lastFrame=0,canvas=null,ctx=null,canvasOrigin=L.point(0,0),fieldBuffer=null;
+const WIND_DOMAIN={south:14,north:42,west:52,east:84,rows:25,cols:29};
+const WIND_LEVELS={
+ '10m':{label:'Surface · 10 m',speed:'wind_speed_10m',direction:'wind_direction_10m'},
+ '850hPa':{label:'850 hPa · ~1.5 km',speed:'wind_speed_850hPa',direction:'wind_direction_850hPa'},
+ '700hPa':{label:'700 hPa · ~3 km',speed:'wind_speed_700hPa',direction:'wind_direction_700hPa'},
+ '500hPa':{label:'500 hPa · ~5.6 km',speed:'wind_speed_500hPa',direction:'wind_direction_500hPa'},
+ '250hPa':{label:'250 hPa · ~10.4 km',speed:'wind_speed_250hPa',direction:'wind_direction_250hPa'}
+};
+const WIND_VARIABLES=[...Object.values(WIND_LEVELS).flatMap(level=>[level.speed,level.direction]),'geopotential_height_500hPa','vertical_velocity_850hPa'];
+let windField=[],windFieldReady=false,activeWindLevel='850hPa',windValidTime='',windLoadPromise=null;
+let showConvergence=true,showHeightContours=true,weatherRequest=0;
 const weatherUrl=(lat,lon)=>'https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=5&timezone=Asia%2FKarachi';
 function setStatus(message){$('sourceStatus').textContent=message}
 function compass(degrees){return ['N','NE','E','SE','S','SW','W','NW'][Math.round((degrees||0)/45)%8]}
