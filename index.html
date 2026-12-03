@@ -175,8 +175,9 @@ function interpolateColor(scale,value){
 function valueFor(p,layer){return layer==='temp'?p.temperature_2m:layer==='rain'?p.precipitation:layer==='humidity'?p.relative_humidity_2m:layer==='pressure'?p.pressure_msl:p.cloud_cover}
 function setupCanvas(){
   if(!canvas){canvas=L.DomUtil.create('canvas','weather-canvas');map.getPane('weatherPane').appendChild(canvas);ctx=canvas.getContext('2d',{alpha:true})}
-  const size=map.getSize(),dpr=Math.min(window.devicePixelRatio||1,2);
-  canvas.style.width=size.x+'px';canvas.style.height=size.y+'px';canvas.width=Math.round(size.x*dpr);canvas.height=Math.round(size.y*dpr);
+  const size=map.getSize(),dpr=Math.min(window.devicePixelRatio||1,2),width=Math.round(size.x*dpr),height=Math.round(size.y*dpr);
+  canvas.style.width=size.x+'px';canvas.style.height=size.y+'px';
+  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
   ctx.setTransform(dpr,0,0,dpr,0,0);
   canvasOrigin=map.containerPointToLayerPoint([0,0]);L.DomUtil.setPosition(canvas,canvasOrigin);
 }
@@ -248,7 +249,7 @@ function stopAnimation(){if(animationId)cancelAnimationFrame(animationId);animat
 function animateWind(time){
   if(selectedLayer!=='wind'||!grid.length){stopAnimation();return}
   const dt=Math.min(.05,Math.max(.012,(time-(lastFrame||time-33))/1000));lastFrame=time;
-  setupCanvas();ctx.fillStyle='rgba(7,21,34,0.105)';ctx.fillRect(0,0,map.getSize().x,map.getSize().y);
+  setupCanvas();ctx.save();ctx.globalCompositeOperation='destination-out';ctx.fillStyle='rgba(0,0,0,0.13)';ctx.fillRect(0,0,map.getSize().x,map.getSize().y);ctx.restore();
   ctx.save();traceMask();ctx.lineWidth=1.35;ctx.lineCap='round';ctx.strokeStyle='rgba(166,231,255,.62)';
   particles.forEach(p=>{
     const w=nearestWind(p.lat,p.lon),speed=Math.max(0,Number(w&&w.wind_speed_10m)||0),from=Number(w&&w.wind_direction_10m)||0,bearing=(from+180)*Math.PI/180;
