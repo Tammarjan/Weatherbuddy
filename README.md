@@ -1,33 +1,47 @@
 # Weatherbuddy
 
-Pakistan-focused weather map foundation, built as a mobile-friendly installable web app.
+Pakistan-focused weather map PWA with an interactive Leaflet map, district boundaries, current location details and a five-day forecast.
 
-## Current foundation
-- Responsive Leaflet map with CARTO dark basemap.
-- Open-Meteo current conditions and 5-day forecast for searched or selected coordinates.
-- Search places through Open-Meteo geocoding.
-- Optional browser geolocation.
-- Province boundary overlay attempts to load geoBoundaries ADM1 data.
-- PWA manifest and basic service worker.
+## Current features
 
-## Data and accuracy
-Weather values are retrieved from Open-Meteo forecast endpoints. They are model-based forecast/current-condition fields, not direct readings from every district weather station. The first boundary layer is administrative province boundaries; district-level boundary data and spatial weather visualization remain future work. Earth Nullschool itself is not treated as a public API.
+- Responsive dark map centered on Pakistan.
+- **Animated wind field:** particles move according to sampled 10 m wind speed and direction.
+- **Weather fields:** temperature, precipitation, relative humidity, mean sea-level pressure and cloud cover.
+- **Pakistan-wide sampling:** a 9 × 8 coordinate grid (72 locations) is requested in one Open-Meteo multi-location API request.
+- **Province boundaries:** geoBoundaries ADM1 GeoJSON is used to outline and clip the weather visualization to Pakistan.
+- **District boundaries:** optional ADM2 boundary layer; tap a district to load weather for its center.
+- Search Pakistan cities and districts, tap the map to inspect a location, or use browser geolocation.
+- Current conditions and a five-day daily forecast for the selected location.
+- PWA manifest, service-worker shell caching and a ten-minute local cache for the sampled weather grid.
 
-The current layer selector updates the legend and selected weather panel. A scientifically grounded animated wind field still requires a gridded wind-vector dataset; it is not yet implemented in this foundation.
+## Weather visualization and interpretation
 
-## Run
-Open index.html through a local web server or deploy the repository with GitHub Pages / Cloudflare Pages. External map tiles and weather/geocoding endpoints require internet access.
+The scalar weather layers are spatial visualizations of sampled model values. The app blends the 72 sample points into a continuous-looking color field; it is not a radar image, satellite observation or a high-resolution official warning product.
 
-## Sources
-- Open-Meteo Forecast API: https://open-meteo.com/en/docs
-- Open-Meteo Geocoding API: https://open-meteo.com/en/docs/geocoding-api
-- geoBoundaries: https://www.geoboundaries.org/
-- Leaflet: https://leafletjs.com/
-- CARTO basemaps: https://carto.com/basemaps/
+Wind particles use the nearest sampled grid vector to determine their direction and speed. Their movement is an illustrative animation of the model wind field, not a physical atmospheric simulation.
 
-## Next milestones
-1. Verify and normalize Pakistan ADM1 and ADM2 GeoJSON boundaries.
-2. Add district search and click-to-select polygons.
-3. Build weather grid sampling and a real vector-based wind particle layer.
-4. Add temperature, precipitation, humidity, pressure and cloud raster overlays.
-5. Add caching, error handling, attribution and mobile performance checks.
+Open-Meteo supplies model-based weather values. They are not direct observations from every district weather station, and the displayed conditions can differ from local station readings.
+
+## Data sources
+
+- [Open-Meteo Forecast API](https://open-meteo.com/en/docs) — current conditions, daily forecast and multiple-coordinate requests.
+- [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api) — Pakistan place search.
+- [geoBoundaries API](https://www.geoboundaries.org/api) — Pakistan ADM1 and ADM2 GeoJSON boundaries.
+- [Leaflet](https://leafletjs.com/) — interactive map.
+- [CARTO basemaps](https://carto.com/basemaps/) and OpenStreetMap contributors — background map tiles.
+
+## Run and PWA notes
+
+Serve the repository over HTTPS or a local web server; service workers do not run from a `file://` URL. The map tiles, Open-Meteo weather and geocoding endpoints, and geoBoundaries data all require an internet connection. The service worker caches the app shell, not a complete offline copy of the live map or weather services.
+
+## Validation
+
+GitHub Actions checks the inline JavaScript syntax and PWA manifest JSON when changes are pushed or a pull request is opened.
+
+## Planned improvements
+
+1. Improve weather-grid resolution while keeping API usage and mobile performance reasonable.
+2. Add district-level selection/search polish and local weather summaries.
+3. Add time-step playback for hourly weather fields.
+4. Add clearer data timestamps, model attribution and quality checks.
+5. Add automated tests for geographic clipping and wind-vector calculations.
