@@ -149,8 +149,8 @@ h1{font-size:clamp(22px,3vw,30px);letter-spacing:-.8px;margin:0;font-weight:800}
   </div>
   <div class="map-tools">
    <div class="layer-scroll" id="layerControls" role="group" aria-label="Weather map layer">
-    <button class="layer-btn active" data-layer="wind" type="button">🌬 Wind</button>
-    <button class="layer-btn" data-layer="temp" type="button">🌡 Temperature</button>
+    <button class="layer-btn" data-layer="wind" type="button">🌬 Wind</button>
+    <button class="layer-btn active" data-layer="temp" type="button">🌡 Temperature</button>
     <button class="layer-btn" data-layer="rain" type="button">🌧 Rain</button>
     <button class="layer-btn" data-layer="humidity" type="button">💧 Humidity</button>
     <button class="layer-btn" data-layer="pressure" type="button">◉ Pressure</button>
@@ -205,7 +205,7 @@ map.setMaxBounds([[20.0,56.0],[41.0,82.5]]);
 map.createPane('weatherPane');map.getPane('weatherPane').style.zIndex=410;map.getPane('weatherPane').style.pointerEvents='none';
 map.createPane('districtPane');map.getPane('districtPane').style.zIndex=430;
 map.createPane('provincePane');map.getPane('provincePane').style.zIndex=440;
-let marker=null,adm1Data=null,adm1Layer=null,adm2Layer=null,grid=[],selectedLayer='wind',particles=[],animationId=0,lastFrame=0,canvas=null,ctx=null,canvasOrigin=L.point(0,0),fieldBuffer=null;
+let marker=null,adm1Data=null,adm1Layer=null,adm2Layer=null,grid=[],selectedLayer='temp',particles=[],animationId=0,lastFrame=0,canvas=null,ctx=null,canvasOrigin=L.point(0,0),fieldBuffer=null;
 let weatherRequest=0;
 const weatherUrl=(lat,lon)=>'https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=5&timezone=Asia%2FKarachi';
 function setStatus(message){$('sourceStatus').textContent=message}
@@ -236,14 +236,13 @@ async function loadBoundaries(){
   if(bounds.isValid()){map.fitBounds(bounds,{padding:[24,24],maxZoom:5});setTimeout(()=>map.invalidateSize(),80)}
   $('maplabel').textContent='PAKISTAN • PROVINCES LOADED';
  }catch(error){console.warn('Province boundaries unavailable:',error);setStatus('The base map is available, but province outlines could not be loaded.')}
- try{
-  const data=await loadBoundary(2);
+ loadBoundary(2).then(data=>{
   adm2Layer=L.geoJSON(data,{pane:'districtPane',style:{color:'#386b7d',weight:.65,opacity:.75,fillOpacity:0},onEachFeature:(feature,layer)=>{
    const name=featureName(feature);layer.bindTooltip(name,{sticky:true});
    layer.on('click',event=>{L.DomEvent.stopPropagation(event);const center=layer.getBounds().getCenter();map.fitBounds(layer.getBounds(),{maxZoom:9,padding:[24,24]});loadWeather(center.lat,center.lng,name+', Pakistan')});
   }});
   if($('districtToggle').checked)adm2Layer.addTo(map);
- }catch(error){console.warn('District boundaries unavailable:',error);setStatus('Province map is ready. District boundary data is temporarily unavailable.')}
+ }).catch(error=>{console.warn('District boundaries unavailable:',error);setStatus('Province map is ready. District boundary data is temporarily unavailable.')});
 }
 function pointInRing(lon,lat,ring){
  let inside=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const xi=ring[i][0],yi=ring[i][1],xj=ring[j][0],yj=ring[j][1];if(((yi>lat)!==(yj>lat))&&(lon<(xj-xi)*(lat-yi)/(yj-yi+Number.EPSILON)+xi))inside=!inside}return inside;
@@ -373,7 +372,7 @@ function renderCurrent(data,name,lat,lon){
  if(data.daily&&Array.isArray(data.daily.time))$('forecast').innerHTML=data.daily.time.map((day,index)=>'<div class="forecast-day"><div class="forecast-name">'+new Date(day+'T12:00:00').toLocaleDateString('en',{weekday:'short'})+'</div><div class="forecast-icon">'+weatherEmoji(data.daily.weather_code[index])+'</div><div class="forecast-range">'+Math.round(data.daily.temperature_2m_max[index])+'° / '+Math.round(data.daily.temperature_2m_min[index])+'°</div><div class="forecast-rain">'+(data.daily.precipitation_probability_max?data.daily.precipitation_probability_max[index]+'% rain':'')+'</div></div>').join('');
 }
 async function loadWeather(lat,lon,name){
- const request=++weatherRequest;if(marker)marker.remove();marker=L.circleMarker([lat,lon],{radius:7,color:'#fff',weight:2,fillColor:'#087da7',fillOpacity:1}).addTo(map).bindPopup('<strong>'+name.replace(/[<>&"]/g,'')+'</strong>').openPopup();
+ const request=++weatherRequest;if(marker)marker.remove();marker=L.circleMarker([lat,lon],{pane:'markerPane',radius:7,color:'#fff',weight:2,fillColor:'#087da7',fillOpacity:1}).addTo(map).bindPopup('<strong>'+name.replace(/[<>&"]/g,'')+'</strong>').openPopup();
  setStatus('Loading current conditions and five-day forecast for '+name+'…');
  try{
   const response=await fetch(weatherUrl(lat,lon));if(!response.ok)throw Error('Weather service returned '+response.status);
