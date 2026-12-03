@@ -470,6 +470,19 @@ function windAt(lat,lon,level){
  const speedMs=Math.hypot(u,v),direction=(Math.atan2(-u,-v)*180/Math.PI+360)%360;
  return {u,v,speedKmh:speedMs*3.6,direction};
 }
+
+function windDiagnosticsAt(lat,lon){
+ if(!windFieldReady)return '';
+ const row=Math.max(0,Math.min(WIND_DOMAIN.rows-1,Math.round((lat-WIND_DOMAIN.south)/(WIND_DOMAIN.north-WIND_DOMAIN.south)*(WIND_DOMAIN.rows-1))));
+ const col=Math.max(0,Math.min(WIND_DOMAIN.cols-1,Math.round((lon-WIND_DOMAIN.west)/(WIND_DOMAIN.east-WIND_DOMAIN.west)*(WIND_DOMAIN.cols-1))));
+ const point=windField[windIndex(row,col)],wind=windAt(lat,lon,activeWindLevel);
+ const parts=[];
+ if(wind)parts.push(WIND_LEVELS[activeWindLevel].label+': '+Math.round(wind.speedKmh)+' km/h '+compass(wind.direction));
+ if(point&&Number.isFinite(point.convergence))parts.push('850 hPa '+(point.convergence>=0?'convergence ':'divergence ')+Math.abs(point.convergence).toFixed(1)+' ×10⁻⁵ s⁻¹');
+ if(point&&Number.isFinite(point.z500))parts.push('Z500 '+Math.round(point.z500)+' m');
+ if(point&&Number.isFinite(point.omega850))parts.push('850 hPa ω '+point.omega850.toFixed(2)+' Pa/s');
+ return parts.join(' · ');
+}
 function computeWindConvergence(){
  const rows=WIND_DOMAIN.rows,cols=WIND_DOMAIN.cols;
  const dLat=(WIND_DOMAIN.north-WIND_DOMAIN.south)/(rows-1),dLon=(WIND_DOMAIN.east-WIND_DOMAIN.west)/(cols-1);
@@ -496,7 +509,7 @@ function updateWindLegend(){
  $('legendTitle').textContent='Wind speed · km/h · '+level.label;
  $('legendGradient').style.background='linear-gradient(90deg,#222782,#2a43b3,#228bdb,#1bc4d3,#41d37e,#cfe046,#f5a636,#e94139)';
  $('legendScale').textContent='0  ·  20  ·  40  ·  80  ·  120+ km/h';
- $('legendNote').textContent='NOAA GFS • '+windField.length+' interpolated grid nodes';
+ $('legendNote').textContent='Cyan = convergence · amber = divergence · lines = Z500';
 }
 function drawConvergence(){
  if(!showConvergence||!windFieldReady)return;
@@ -633,7 +646,10 @@ async function loadWeather(lat,lon,name){
   const data=await response.json();if(request!==weatherRequest)return;
   renderCurrent(data,name,lat,lon);$('updated').textContent='Location updated · '+new Date(data.current.time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
   $('maplabel').textContent=name.toUpperCase()+' • LOCAL WEATHER';
-  setStatus('Open-Meteo model update: '+data.current.time.replace('T',' ')+'. Conditions are model estimates and may differ from a nearby station.');
+  const diagnostic=windDiagnosticsAt(lat,lon);
+  const detail=diagnostic?' GFS analysis at this location: '+diagnostic+'.':'';
+  setStatus('Open-Meteo model update: '+data.current.time.replace('T',' ')+'. Conditions are model estimates and may differ from a nearby station.'+detail);
+  if(marker)marker.setPopupContent('<strong>'+name.replace(/[<>&"]/g,'')+'</strong><br>'+Math.round(data.current.temperature_2m)+'°C · '+weatherDescription(data.current.weather_code)+(diagnostic?'<br>'+diagnostic:''));
  }catch(error){if(request===weatherRequest)setStatus('Could not load local weather: '+error.message+'. Check your connection and try again.')}
 }
 async function searchPlace(){
