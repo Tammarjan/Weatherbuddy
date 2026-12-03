@@ -135,7 +135,7 @@ function makeGridLocations(){
 async function loadGrid(force){
   const cacheKey='weatherbuddy-grid-v2';
   if(!force){
-    try{const cached=JSON.parse(localStorage.getItem(cacheKey)||'null');if(cached&&Date.now()-cached.savedAt<10*60*1000&&Array.isArray(cached.points)&&cached.points.length){grid=cached.points;fieldLoaded=true;$('updated').textContent='Grid cached · '+new Date(cached.savedAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});renderField();return}}catch(e){}
+    try{const cached=JSON.parse(localStorage.getItem(cacheKey)||'null');if(cached&&Date.now()-cached.savedAt<10*60*1000&&Array.isArray(cached.points)&&cached.points.length){grid=cached.points;fieldLoaded=true;$('updated').textContent='Grid cached · '+new Date(cached.savedAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});$('maplabel').textContent='🇵🇰 Pakistan · Cached model weather field';renderField();if(selectedLayer==='wind')startAnimation();return}}catch(e){}
   }
   $('updated').textContent='Fetching Pakistan grid…';$('maplabel').textContent='🇵🇰 Pakistan · Sampling weather grid';
   const locations=makeGridLocations();
